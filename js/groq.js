@@ -1,4 +1,4 @@
-import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation, stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-6";
+import { formatDate, getOccurrenceType, getRegistryLabel, getReportLocation, getVictimSituation, stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-7";
 
 export const GROQ_API_KEY = "";
 export const GROQ_MODEL = "llama-3.3-70b-versatile";
@@ -40,7 +40,7 @@ function buildUserPrompt(data) {
       outroTipoInformado: data.otherOccurrenceType,
       data: formatDate(data.date),
       horarioAcionamento: data.dispatchTime,
-      local: data.location
+      local: getReportLocation(data)
     },
     contextoDoAtendimento: {
       inicio: data.startMode === "base" ? "Vítima compareceu à Base" : "Equipe deslocou até a ocorrência",

@@ -1,13 +1,13 @@
-import { getRegistryLabel } from "../report-utils.js?v=20260629-6";
+import { getRegistryLabel } from "../report-utils.js?v=20260629-7";
 import {
   checkboxField,
   inputField,
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260629-6";
-import { formButtonsTemplate } from "./buttons.js?v=20260629-6";
-import { escapeAttr } from "./html.js?v=20260629-6";
+} from "./fields.js?v=20260629-7";
+import { formButtonsTemplate } from "./buttons.js?v=20260629-7";
+import { escapeAttr } from "./html.js?v=20260629-7";
 
 const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
 const VICTIM_SITUATIONS = [

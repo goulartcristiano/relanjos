@@ -27,6 +27,11 @@ export function getVictimSituation(data) {
   return data.victimSituation.trim();
 }
 
+export function getReportLocation(data) {
+  if (data.startMode === "base") return "Base";
+  return data.location.trim();
+}
+
 export function stripConformeRelatoPrefix(value) {
   return value.replace(/^conforme relato,\s*/i, "");
 }

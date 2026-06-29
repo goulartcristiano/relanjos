@@ -1,5 +1,5 @@
-import { copyButtonTemplate } from "./buttons.js?v=20260629-6";
-import { escapeHtml } from "./html.js?v=20260629-6";
+import { copyButtonTemplate } from "./buttons.js?v=20260629-7";
+import { escapeHtml } from "./html.js?v=20260629-7";
 
 export function outputTemplate(state) {
   const modeLabel = state.reportMode === "ai" ? "Com IA" : "Template local";

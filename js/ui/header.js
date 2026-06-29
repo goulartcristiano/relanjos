@@ -1,4 +1,4 @@
-import { apiButtonsTemplate } from "./buttons.js?v=20260629-6";
+import { apiButtonsTemplate } from "./buttons.js?v=20260629-7";
 
 export function headerTemplate() {
   return `

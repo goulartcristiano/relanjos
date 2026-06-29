@@ -3,9 +3,10 @@ import {
   formatTimelineTime,
   getOccurrenceType,
   getRegistryLabel,
+  getReportLocation,
   getVictimSituation,
   stripConformeRelatoPrefix
-} from "./report-utils.js?v=20260629-6";
+} from "./report-utils.js?v=20260629-7";
 
 export function buildLocalReport(data) {
   const lines = [
@@ -13,7 +14,7 @@ export function buildLocalReport(data) {
     "",
     `*Data*: ${formatDate(data.date)}`,
     `*Horário*: ${formatHeaderTime(data.dispatchTime)}`,
-    `*Local*: ${data.location}`
+    `*Local*: ${getReportLocation(data)}`
   ];
 
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {

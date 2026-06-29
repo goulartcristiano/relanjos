@@ -1,9 +1,9 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-6";
-import { buildLocalReport } from "./js/local-report.js?v=20260629-6";
-import { getOccurrenceType, getRegistryLabel, formatTimelineTime, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-6";
-import { AphStorage } from "./js/storage.js?v=20260629-6";
-import { validateReportData } from "./js/validation.js?v=20260629-6";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260629-6";
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-7";
+import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
+import { getOccurrenceType, getRegistryLabel, formatTimelineTime, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
+import { AphStorage } from "./js/storage.js?v=20260629-7";
+import { validateReportData } from "./js/validation.js?v=20260629-7";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260629-7";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
