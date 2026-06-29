@@ -50,7 +50,7 @@ function buildUserPrompt(data) {
         ? "Fluxo reduzido. Omitir chegada ao local da ocorrência."
         : "Inserir chegada ao local da ocorrência se informada."
     },
-    estruturaObrigatoriaDescricao: "A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} a vitima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.",
+    estruturaObrigatoriaDescricao: "A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} a vitima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} faz uso de{{medicamentosUsoContinuo}} informa historico de {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.",
     dadosDaVitima: {
       nome: data.victimName,
       sexo: data.sex,
