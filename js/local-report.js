@@ -4,7 +4,7 @@ import {
   getOccurrenceType,
   getRegistryLabel,
   getVictimSituation
-} from "./report-utils.js?v=20260629-2";
+} from "./report-utils.js?v=20260629-3";
 
 export function buildLocalReport(data) {
   const lines = [
@@ -84,7 +84,7 @@ function buildLocalDescription(data) {
   if (data.simpleDescription.trim()) sentences.push(`Conforme relato, ${data.simpleDescription.trim()}`);
   if (data.injuries.trim()) sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
   if (data.clinicalNotes.trim()) sentences.push(data.clinicalNotes.trim());
-  if (data.continuousMeds.trim()) sentences.push(`Faz uso demedicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
+  if (data.continuousMeds.trim()) sentences.push(`Faz uso de medicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
   if (data.history.trim()) sentences.push(`Histórico informado: ${data.history.trim()}`);
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
     sentences.push(`Equipamento envolvido: ${data.equipment.trim()}`);

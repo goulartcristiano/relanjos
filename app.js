@@ -1,8 +1,9 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-2";
-import { buildLocalReport } from "./js/local-report.js?v=20260629-2";
-import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-2";
-import { AphStorage } from "./js/storage.js?v=20260629-2";
-import { validateReportData } from "./js/validation.js?v=20260629-2";
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-3";
+import { buildLocalReport } from "./js/local-report.js?v=20260629-3";
+import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-3";
+import { AphStorage } from "./js/storage.js?v=20260629-3";
+import { validateReportData } from "./js/validation.js?v=20260629-3";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260629-3";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -21,7 +22,7 @@ class AphReportGenerator extends HTMLElement {
 
   getInitialState() {
     return {
-      occurrenceType: "Atendimento Trauma",
+      occurrenceType: "Trauma",
       otherOccurrenceType: "",
       date: "",
       dispatchTime: "",
@@ -509,179 +510,7 @@ class AphReportGenerator extends HTMLElement {
         }
       </style>
 
-      <main class="shell">
-        <header class="topbar">
-          <img class="brand-logo" src="img/logo.svg" alt="Anjos da Vida">
-          <div>
-            <h1>Gerador de Relatórios APH</h1>
-            <p class="subtitle">Atendimento pré-hospitalar em área portuária</p>
-          </div>
-          <div class="top-actions">
-            <button class="secondary" type="button" data-api-key>Configurar API (opcional)</button>
-            <button class="secondary" type="button" data-show-api-help>Criar API Groq grátis</button>
-          </div>
-        </header>
-
-        <section class="instructions" aria-label="Instruções de uso" data-api-help hidden>
-          <h2>Como usar</h2>
-          <ol>
-            <li>A chave da Groq é opcional. Sem ela, o relatório é montado pelo template local.</li>
-            <li>Para usar IA, abra a Groq, crie uma chave e informe-a em Configurar API.</li>
-            <li>Preencha o atendimento e clique em Gerar relatório.</li>
-          </ol>
-          <a class="button" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Abrir criação de API na Groq</a>
-        </section>
-
-        <div class="grid">
-          <form autocomplete="on">
-            <section class="section">
-              <h2>1. Dados da ocorrência</h2>
-              <div class="fields">
-                ${this.selectField("Tipo de ocorrência", "occurrenceType", ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"])}
-                <span></span>
-              </div>
-              <div class="fields" data-other-occurrence hidden>
-                ${this.inputField("Informe o tipo de ocorrência", "otherOccurrenceType")}
-              </div>
-              <div class="fields">
-                ${this.inputField("Data", "date", "date")}
-                ${this.inputField("Horário do acionamento", "dispatchTime", "time")}
-                ${this.inputField("Local", "location")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>2. Contexto do atendimento</h2>
-              <div class="choice-group">
-                ${this.radioField("startMode", "base", "Vítima compareceu à Base")}
-                ${this.radioField("startMode", "scene", "Equipe deslocou até a ocorrência")}
-              </div>
-              <div class="fields" data-scene-fields hidden>
-                ${this.inputField("J10 Chegada ao Local da Ocorrência", "arrivalSceneTime", "time")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>3. Dados da vítima</h2>
-              <div class="fields">
-                ${this.inputField("Nome", "victimName")}
-                ${this.selectField("Sexo", "sex", ["Masculino", "Feminino", "Não informado"])}
-                ${this.inputField("Idade", "age")}
-                ${this.inputField("Data de nascimento", "birthDate", "date")}
-                ${this.inputField("Função/profissão", "role")}
-                ${this.inputField("Empresa da vítima", "victimCompany")}
-                ${this.selectField("Equipamento envolvido", "equipmentInvolved", ["Não", "Sim"])}
-              </div>
-              <div class="fields" data-equipment-fields hidden>
-                ${this.inputField("Informe o equipamento", "equipment")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>4. Descrição simples</h2>
-              ${this.textareaField("Descrição", "simpleDescription", "span-2")}
-            </section>
-
-            <section class="section">
-              <h2>5. Avaliação</h2>
-              <div class="fields">
-                ${this.selectField("Situação da vítima", "victimSituation", ["", "Deambulando", "Em decúbito dorsal", "Em decúbito ventral", "Em decúbito lateral direito", "Em decúbito lateral esquerdo", "Sentado", "Encarcerado", "Outros"])}
-                ${this.inputField("Estado geral", "generalState")}
-              </div>
-              <div class="fields" data-other-victim-situation hidden>
-                ${this.inputField("Informe a situação da vítima", "otherVictimSituation")}
-              </div>
-              <div class="fields">
-                ${this.inputField("Queixa principal", "chiefComplaint")}
-                ${this.inputField("Lesões encontradas", "injuries")}
-                ${this.inputField("Observações clínicas relevantes", "clinicalNotes")}
-                ${this.inputField("Medicamentos de uso contínuo", "continuousMeds")}
-                ${this.inputField("Histórico informado pela vítima", "history")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>6. Sinais vitais</h2>
-              <div class="fields">
-                ${this.inputField("PA", "bp")}
-                ${this.inputField("FC", "hr")}
-                ${this.inputField("FR", "rr")}
-                ${this.inputField("SpO2", "spo2")}
-                ${this.inputField("HGT", "hgt")}
-                ${this.inputField("Glasgow", "glasgow")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>7. Condutas realizadas</h2>
-              <div class="check-grid">
-                ${["Assepsia", "Curativo simples", "Compressão local", "Imobilização", "Protocolo de cervical", "Oxigenoterapia", "Aferição dos sinais vitais", "Teste de HGT", "Orientações à vítima", "Transporte ao hospital", "Outro"].map((item) => this.checkboxField(item)).join("")}
-              </div>
-              <div class="fields" data-other-actions hidden>
-                ${this.inputField("Outras condutas", "otherActions")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>8. Destino após o APH</h2>
-              <div class="choice-group">
-                ${this.radioField("destination", "hospital", "Conduzida ao hospital")}
-                ${this.radioField("destination", "refusal", "Recusou encaminhamento e assinou termo de recusa")}
-                ${this.radioField("destination", "released", "Liberada no local / sem necessidade de transporte")}
-                ${this.radioField("destination", "other", "Outro")}
-              </div>
-              <div class="fields" data-hospital-fields>
-                ${this.inputField("Hospital de destino", "hospital")}
-                ${this.inputField("Profissional que recebeu a vítima", "receiverName")}
-                ${this.selectField("Função do profissional", "receiverRole", ["Médico", "Médica", "Enfermeiro", "Enfermeira", "Outro"])}
-                <label>
-                  <span data-registry-label>${getRegistryLabel(this.state.receiverRole)}</span>
-                  <input type="text" name="receiverRegistry" value="${this.escapeAttr(this.state.receiverRegistry || "")}">
-                </label>
-                ${this.inputField("J09 Deslocamento ao Hospital", "hospitalDepartureTime", "time")}
-                ${this.inputField("J10 Chegada ao Hospital", "hospitalArrivalTime", "time")}
-              </div>
-              <div class="fields" data-other-destination hidden>
-                ${this.inputField("Descrição do destino", "otherDestination")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>9. Linha do tempo J</h2>
-              <div class="fields">
-                ${this.inputField("J11 Término da Ocorrência", "finishTime", "time")}
-                ${this.inputField("J12 Chegada na Base", "baseArrivalTime", "time")}
-              </div>
-            </section>
-
-            <section class="section">
-              <h2>10. Equipe</h2>
-              <div class="fields">
-                ${this.inputField("Condutor/Socorrista", "driverRescuer")}
-                ${this.inputField("Socorrista", "rescuer")}
-              </div>
-            </section>
-
-            <div class="actions">
-              <button type="submit" data-generate>Gerar relatório</button>
-              <button class="secondary" type="button" data-copy>Copiar relatório</button>
-              <button class="ghost" type="button" data-clear>Limpar formulário</button>
-            </div>
-          </form>
-
-          <aside class="output">
-            <div class="output-head">
-              <div class="output-title">
-                <h2>Relatório gerado</h2>
-                <span class="mode-badge ${this.state.reportMode === "ai" ? "ai" : ""}" data-report-mode ${this.state.reportMode ? "" : "hidden"}>${this.state.reportMode === "ai" ? "Com IA" : "Template local"}</span>
-              </div>
-              <button class="secondary" type="button" data-copy>Copiar relatório</button>
-            </div>
-            <textarea class="report-editor" data-output aria-label="Relatório gerado editável">${this.escapeHtml(this.state.report || "")}</textarea>
-            <p class="status" data-status role="status" aria-live="polite"></p>
-          </aside>
-        </div>
-      </main>
+      ${layoutTemplate(this.state)}
     `;
   }
 
@@ -715,54 +544,6 @@ class AphReportGenerator extends HTMLElement {
   toggleApiHelp() {
     const panel = this.shadowRoot.querySelector("[data-api-help]");
     if (panel) panel.hidden = !panel.hidden;
-  }
-
-  inputField(label, name, type = "text", extraClass = "") {
-    return `
-      <label class="${extraClass}">
-        <span>${label}</span>
-        <input type="${type}" name="${name}" value="${this.escapeAttr(this.state[name] || "")}">
-      </label>
-    `;
-  }
-
-  textareaField(label, name, extraClass = "") {
-    return `
-      <label class="${extraClass}">
-        <span>${label}</span>
-        <textarea name="${name}">${this.escapeHtml(this.state[name] || "")}</textarea>
-      </label>
-    `;
-  }
-
-  selectField(label, name, options) {
-    return `
-      <label>
-        <span>${label}</span>
-        <select name="${name}">
-          ${options.map((option) => `<option value="${this.escapeAttr(option)}" ${this.state[name] === option ? "selected" : ""}>${option || "Selecione"}</option>`).join("")}
-        </select>
-      </label>
-    `;
-  }
-
-  radioField(name, value, label) {
-    return `
-      <label class="choice">
-        <input type="radio" name="${name}" value="${value}" ${this.state[name] === value ? "checked" : ""}>
-        <span>${label}</span>
-      </label>
-    `;
-  }
-
-  checkboxField(label) {
-    const checked = this.state.actions.includes(label);
-    return `
-      <label class="choice">
-        <input type="checkbox" name="actions" value="${this.escapeAttr(label)}" ${checked ? "checked" : ""}>
-        <span>${label}</span>
-      </label>
-    `;
   }
 
   collectFormData() {
@@ -947,16 +728,6 @@ class AphReportGenerator extends HTMLElement {
     return `${report.trimEnd()}\n${linesToInsert.join("\n")}`;
   }
 
-  escapeHtml(value) {
-    return String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;");
-  }
-
-  escapeAttr(value) {
-    return this.escapeHtml(value).replaceAll('"', "&quot;");
-  }
 }
 
 customElements.define("aph-report-generator", AphReportGenerator);

@@ -1,0 +1,172 @@
+import { getRegistryLabel } from "../report-utils.js?v=20260629-3";
+import {
+  checkboxField,
+  inputField,
+  radioField,
+  selectField,
+  textareaField
+} from "./fields.js?v=20260629-3";
+import { formButtonsTemplate } from "./buttons.js?v=20260629-3";
+import { escapeAttr } from "./html.js?v=20260629-3";
+
+const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
+const VICTIM_SITUATIONS = [
+  "",
+  "Deambulando",
+  "Em decúbito dorsal",
+  "Em decúbito ventral",
+  "Em decúbito lateral direito",
+  "Em decúbito lateral esquerdo",
+  "Sentado",
+  "Encarcerado",
+  "Outros"
+];
+const ACTIONS = [
+  "Assepsia",
+  "Curativo simples",
+  "Compressão local",
+  "Imobilização",
+  "Protocolo de cervical",
+  "Oxigenoterapia",
+  "Aferição dos sinais vitais",
+  "Teste de HGT",
+  "Orientações à vítima",
+  "Transporte ao hospital",
+  "Outro"
+];
+
+export function formTemplate(state) {
+  return `
+    <form autocomplete="on">
+      <section class="section">
+        <h2>1. Dados da ocorrência</h2>
+        <div class="fields">
+          ${selectField(state, "Tipo de ocorrência", "occurrenceType", OCCURRENCE_TYPES)}
+          <span></span>
+        </div>
+        <div class="fields" data-other-occurrence hidden>
+          ${inputField(state, "Informe o tipo de ocorrência", "otherOccurrenceType")}
+        </div>
+        <div class="fields">
+          ${inputField(state, "Data", "date", "date")}
+          ${inputField(state, "Horário do acionamento", "dispatchTime", "time")}
+          ${inputField(state, "Local", "location")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>2. Contexto do atendimento</h2>
+        <div class="choice-group">
+          ${radioField(state, "startMode", "base", "Vítima compareceu à Base")}
+          ${radioField(state, "startMode", "scene", "Equipe deslocou até a ocorrência")}
+        </div>
+        <div class="fields" data-scene-fields hidden>
+          ${inputField(state, "J10 Chegada ao Local da Ocorrência", "arrivalSceneTime", "time")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>3. Dados da vítima</h2>
+        <div class="fields">
+          ${inputField(state, "Nome", "victimName")}
+          ${selectField(state, "Sexo", "sex", ["Masculino", "Feminino", "Não informado"])}
+          ${inputField(state, "Idade", "age")}
+          ${inputField(state, "Data de nascimento", "birthDate", "date")}
+          ${inputField(state, "Função/profissão", "role")}
+          ${inputField(state, "Empresa da vítima", "victimCompany")}
+          ${selectField(state, "Equipamento envolvido", "equipmentInvolved", ["Não", "Sim"])}
+        </div>
+        <div class="fields" data-equipment-fields hidden>
+          ${inputField(state, "Informe o equipamento", "equipment")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>4. Descrição simples</h2>
+        ${textareaField(state, "Descrição", "simpleDescription", "span-2")}
+      </section>
+
+      <section class="section">
+        <h2>5. Avaliação</h2>
+        <div class="fields">
+          ${selectField(state, "Situação da vítima", "victimSituation", VICTIM_SITUATIONS)}
+          ${inputField(state, "Estado geral", "generalState")}
+        </div>
+        <div class="fields" data-other-victim-situation hidden>
+          ${inputField(state, "Informe a situação da vítima", "otherVictimSituation")}
+        </div>
+        <div class="fields">
+          ${inputField(state, "Queixa principal", "chiefComplaint")}
+          ${inputField(state, "Lesões encontradas", "injuries")}
+          ${inputField(state, "Observações clínicas relevantes", "clinicalNotes")}
+          ${inputField(state, "Medicamentos de uso contínuo", "continuousMeds")}
+          ${inputField(state, "Histórico informado pela vítima", "history")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>6. Sinais vitais</h2>
+        <div class="fields">
+          ${inputField(state, "PA", "bp")}
+          ${inputField(state, "FC", "hr")}
+          ${inputField(state, "FR", "rr")}
+          ${inputField(state, "SpO2", "spo2")}
+          ${inputField(state, "HGT", "hgt")}
+          ${inputField(state, "Glasgow", "glasgow")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>7. Condutas realizadas</h2>
+        <div class="check-grid">
+          ${ACTIONS.map((action) => checkboxField(state, action)).join("")}
+        </div>
+        <div class="fields" data-other-actions hidden>
+          ${inputField(state, "Outras condutas", "otherActions")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>8. Destino após o APH</h2>
+        <div class="choice-group">
+          ${radioField(state, "destination", "hospital", "Conduzida ao hospital")}
+          ${radioField(state, "destination", "refusal", "Recusou encaminhamento e assinou termo de recusa")}
+          ${radioField(state, "destination", "released", "Liberada no local / sem necessidade de transporte")}
+          ${radioField(state, "destination", "other", "Outro")}
+        </div>
+        <div class="fields" data-hospital-fields>
+          ${inputField(state, "Hospital de destino", "hospital")}
+          ${inputField(state, "Profissional que recebeu a vítima", "receiverName")}
+          ${selectField(state, "Função do profissional", "receiverRole", ["Médico", "Médica", "Enfermeiro", "Enfermeira", "Outro"])}
+          <label>
+            <span data-registry-label>${getRegistryLabel(state.receiverRole)}</span>
+            <input type="text" name="receiverRegistry" value="${escapeAttr(state.receiverRegistry || "")}">
+          </label>
+          ${inputField(state, "J09 Deslocamento ao Hospital", "hospitalDepartureTime", "time")}
+          ${inputField(state, "J10 Chegada ao Hospital", "hospitalArrivalTime", "time")}
+        </div>
+        <div class="fields" data-other-destination hidden>
+          ${inputField(state, "Descrição do destino", "otherDestination")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>9. Linha do tempo J</h2>
+        <div class="fields">
+          ${inputField(state, "J11 Término da Ocorrência", "finishTime", "time")}
+          ${inputField(state, "J12 Chegada na Base", "baseArrivalTime", "time")}
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>10. Equipe</h2>
+        <div class="fields">
+          ${inputField(state, "Condutor/Socorrista", "driverRescuer")}
+          ${inputField(state, "Socorrista", "rescuer")}
+        </div>
+      </section>
+
+      ${formButtonsTemplate()}
+    </form>
+  `;
+}

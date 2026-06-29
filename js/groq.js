@@ -1,4 +1,4 @@
-import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation } from "./report-utils.js?v=20260629-2";
+import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation } from "./report-utils.js?v=20260629-3";
 
 export const GROQ_API_KEY = "";
 export const GROQ_MODEL = "llama-3.3-70b-versatile";
@@ -247,5 +247,5 @@ Regras finais:
 * Sempre inclua J09 Deslocamento ao Hospital e J10 Chegada ao Hospital; use **** quando não ocorreram.
 * Cada J deve ficar sozinho em sua linha.
 * Omita J10 Chegada ao Local da Ocorrência quando a vítima compareceu à base.
-* Use exatamente "*Cond./Socorrista: *" e "*Socorrista:*".
+* Use exatamente "*Cond./Socorrista:*" e "*Socorrista:*".
 `.trim();

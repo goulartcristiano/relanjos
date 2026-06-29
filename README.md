@@ -69,7 +69,15 @@ Para uso em produção, a chave da API não deve ficar no frontend. O ideal é p
 │   ├── local-report.js
 │   ├── report-utils.js
 │   ├── storage.js
-│   └── validation.js
+│   ├── validation.js
+│   └── ui/
+│       ├── buttons.js
+│       ├── fields.js
+│       ├── form.js
+│       ├── header.js
+│       ├── html.js
+│       ├── layout.js
+│       └── output.js
 └── img/
     └── logo.svg
 ```
