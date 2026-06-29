@@ -3,8 +3,9 @@ import {
   formatTimelineTime,
   getOccurrenceType,
   getRegistryLabel,
-  getVictimSituation
-} from "./report-utils.js?v=20260629-4";
+  getVictimSituation,
+  stripConformeRelatoPrefix
+} from "./report-utils.js?v=20260629-6";
 
 export function buildLocalReport(data) {
   const lines = [
@@ -81,8 +82,11 @@ function buildLocalDescription(data) {
     sentences.push(`A vítima apresentava ${data.chiefComplaint.trim()}`);
   }
 
-  if (data.manualDescription === "Sim" && data.simpleDescription.trim()) {
-    sentences.push(`Conforme relato, ${data.simpleDescription.trim()}`);
+  if (data.manualDescription === "Sim") {
+    const simpleDescription = stripConformeRelatoPrefix(data.simpleDescription).trim();
+    if (simpleDescription) {
+      sentences.push(`Conforme relato, ${simpleDescription}`);
+    }
   }
   if (data.injuries.trim()) sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
   if (data.clinicalNotes.trim()) sentences.push(data.clinicalNotes.trim());

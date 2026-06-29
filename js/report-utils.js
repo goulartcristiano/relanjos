@@ -26,3 +26,13 @@ export function getVictimSituation(data) {
   if (data.victimSituation === "Outros") return data.otherVictimSituation.trim();
   return data.victimSituation.trim();
 }
+
+export function stripConformeRelatoPrefix(value) {
+  return value.replace(/^conforme relato,\s*/i, "");
+}
+
+export function ensureConformeRelatoPrefix(value) {
+  const text = stripConformeRelatoPrefix(value);
+  if (!text.trim()) return "";
+  return `Conforme relato, ${text}`;
+}

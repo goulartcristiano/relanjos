@@ -1,13 +1,13 @@
-import { getRegistryLabel } from "../report-utils.js?v=20260629-4";
+import { getRegistryLabel } from "../report-utils.js?v=20260629-6";
 import {
   checkboxField,
   inputField,
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260629-4";
-import { formButtonsTemplate } from "./buttons.js?v=20260629-4";
-import { escapeAttr } from "./html.js?v=20260629-4";
+} from "./fields.js?v=20260629-6";
+import { formButtonsTemplate } from "./buttons.js?v=20260629-6";
+import { escapeAttr } from "./html.js?v=20260629-6";
 
 const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
 const VICTIM_SITUATIONS = [
@@ -82,13 +82,13 @@ export function formTemplate(state) {
       </section>
 
       <section class="section">
-        <h2>4. Relato da vítima</h2>
+        <h2>4. Relato da vítima?</h2>
         <div class="choice-group">
           ${radioField(state, "manualDescription", "Não", "Não")}
           ${radioField(state, "manualDescription", "Sim", "Sim")}
         </div>
         <div class="fields" data-manual-description-fields hidden>
-          ${textareaField(state, "Conforme relato, ...", "simpleDescription", "span-2")}
+          ${textareaField(state, "Descrição", "simpleDescription", "span-2")}
         </div>
       </section>
 

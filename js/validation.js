@@ -1,3 +1,5 @@
+import { stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-6";
+
 const REQUIRED_FIELDS = [
   ["date", "Data da ocorrência"],
   ["dispatchTime", "Horário do acionamento"],
@@ -20,7 +22,7 @@ export function validateReportData(data) {
   if (data.equipmentInvolved === "Sim" && !data.equipment.trim()) {
     errors.push({ field: "equipment", message: "Informe o equipamento envolvido." });
   }
-  if (data.manualDescription === "Sim" && !data.simpleDescription.trim()) {
+  if (data.manualDescription === "Sim" && !stripConformeRelatoPrefix(data.simpleDescription).trim()) {
     errors.push({ field: "simpleDescription", message: "Preencha a descrição manual ou selecione Não." });
   }
   if (data.victimSituation === "Outros" && !data.otherVictimSituation.trim()) {

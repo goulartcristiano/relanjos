@@ -1,9 +1,9 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-4";
-import { buildLocalReport } from "./js/local-report.js?v=20260629-4";
-import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-4";
-import { AphStorage } from "./js/storage.js?v=20260629-4";
-import { validateReportData } from "./js/validation.js?v=20260629-4";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260629-4";
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-6";
+import { buildLocalReport } from "./js/local-report.js?v=20260629-6";
+import { getOccurrenceType, getRegistryLabel, formatTimelineTime, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-6";
+import { AphStorage } from "./js/storage.js?v=20260629-6";
+import { validateReportData } from "./js/validation.js?v=20260629-6";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260629-6";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -533,6 +533,12 @@ class AphReportGenerator extends HTMLElement {
     this.shadowRoot.querySelectorAll("[data-copy]").forEach((button) => {
       button.addEventListener("click", () => this.copyReport());
     });
+    this.shadowRoot.querySelectorAll('textarea[name="simpleDescription"]').forEach((field) => {
+      field.addEventListener("input", (event) => {
+        if (this.collectFormData().manualDescription !== "Sim") return;
+        this.ensureDescriptionPrefix(event.target);
+      });
+    });
     this.shadowRoot.querySelector("[data-output]").addEventListener("input", () => {
       this.state.report = this.getReportText();
       this.storage.saveForm({ ...this.collectFormData(), report: this.state.report, reportMode: this.state.reportMode });
@@ -570,8 +576,21 @@ class AphReportGenerator extends HTMLElement {
     this.toggle("[data-other-actions]", data.actions.includes("Outro"));
     this.toggle("[data-hospital-fields]", data.destination === "hospital");
     this.toggle("[data-other-destination]", data.destination === "other");
+    if (data.manualDescription === "Sim") {
+      const field = this.shadowRoot.querySelector('textarea[name="simpleDescription"]');
+      if (field && field.value.trim()) this.ensureDescriptionPrefix(field);
+    }
     const registryLabel = this.shadowRoot.querySelector("[data-registry-label]");
     if (registryLabel) registryLabel.textContent = getRegistryLabel(data.receiverRole);
+  }
+
+  ensureDescriptionPrefix(field) {
+    const current = field.value || "";
+    const normalized = ensureConformeRelatoPrefix(current);
+    if (!normalized || current === normalized) return;
+
+    field.value = normalized;
+    field.setSelectionRange(normalized.length, normalized.length);
   }
 
   toggle(selector, visible) {

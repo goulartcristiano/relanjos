@@ -1,4 +1,4 @@
-import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation } from "./report-utils.js?v=20260629-4";
+import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation, stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-6";
 
 export const GROQ_API_KEY = "";
 export const GROQ_MODEL = "llama-3.3-70b-versatile";
@@ -63,7 +63,7 @@ function buildUserPrompt(data) {
     },
     descricaoSimples: {
       habilitado: data.manualDescription,
-      texto: data.manualDescription === "Sim" ? data.simpleDescription : "",
+      texto: data.manualDescription === "Sim" ? stripConformeRelatoPrefix(data.simpleDescription).trim() : "",
       regra: "Se o preenchimento manual estiver como Não, omita completamente a frase 'Conforme relato'. Se estiver como Sim, adapte o texto com cuidado e não duplique destino, hospital, profissional, registro, lesões, histórico, medicamentos ou equipamento já informados em campos próprios."
     },
     avaliacao: {

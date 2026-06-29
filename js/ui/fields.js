@@ -1,4 +1,4 @@
-import { escapeAttr, escapeHtml } from "./html.js?v=20260629-4";
+import { escapeAttr, escapeHtml } from "./html.js?v=20260629-6";
 
 export function inputField(state, label, name, type = "text", extraClass = "") {
   return `
