@@ -1,4 +1,4 @@
-import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation } from "./report-utils.js?v=20260629-3";
+import { formatDate, getOccurrenceType, getRegistryLabel, getVictimSituation } from "./report-utils.js?v=20260629-4";
 
 export const GROQ_API_KEY = "";
 export const GROQ_MODEL = "llama-3.3-70b-versatile";
@@ -62,8 +62,9 @@ function buildUserPrompt(data) {
       equipamento: data.equipmentInvolved === "Sim" ? data.equipment : ""
     },
     descricaoSimples: {
-      texto: data.simpleDescription,
-      regra: "Pode estar em linguagem comum ou técnica. Reorganize destino, hospital e profissional no desfecho final e não duplique informações."
+      habilitado: data.manualDescription,
+      texto: data.manualDescription === "Sim" ? data.simpleDescription : "",
+      regra: "Se o preenchimento manual estiver como Não, omita completamente a frase 'Conforme relato'. Se estiver como Sim, adapte o texto com cuidado e não duplique destino, hospital, profissional, registro, lesões, histórico, medicamentos ou equipamento já informados em campos próprios."
     },
     avaliacao: {
       situacaoVitima: getVictimSituation(data),
@@ -155,6 +156,7 @@ Regras obrigatórias:
 * A descrição simples é opcional. Se estiver vazia, omita a frase "Conforme relato" sem impedir o relatório.
 * Nunca aumente a gravidade da ocorrência.
 * A linha "*Ocorrência*:" deve usar exatamente dadosDaOcorrencia.tipo.
+* Se descricaoSimples.habilitado for "Não", não escreva a frase "Conforme relato" em hipótese alguma.
 * O destino selecionado deve sempre aparecer no parágrafo de descrição.
 * Se destino, hospital, profissional, registro, recusa ou liberação já estiverem no relato, reorganize-os no desfecho e não os repita.
 * Preserve descrições que já estejam técnicas, ajustando somente clareza, fluidez e formato.
@@ -168,12 +170,13 @@ Regras obrigatórias:
 * Não diagnostique hipertensão, hipoglicemia, AVC, infarto ou outra doença.
 
 Estrutura obrigatória do parágrafo de descrição:
-A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.
+A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. {{descricaoSimples}} Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.
 
 Regras da descrição:
 * Siga essa ordem narrativa para texto simples ou técnico.
 * Substitua os marcadores pelos dados do formulário e nunca imprima chaves ou nomes de marcadores.
 * Omita frases ou trechos vazios, ajustando pontuação e concordância.
+* Quando descricaoSimples.habilitado for "Sim", insira "Conforme relato, ..." apenas se houver texto, e trate o conteúdo como texto bruto do socorrista para adaptar sem duplicar informações.
 * situacaoVitima pode ser deambulando, em decúbito, sentado, encarcerado ou outra situação informada.
 * Use "Na chegada ao local" somente quando houve deslocamento até a ocorrência.
 * Reorganize informações de desfecho já presentes no relato para a frase final "Após o APH", sem duplicação.

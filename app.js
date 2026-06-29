@@ -1,9 +1,9 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-3";
-import { buildLocalReport } from "./js/local-report.js?v=20260629-3";
-import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-3";
-import { AphStorage } from "./js/storage.js?v=20260629-3";
-import { validateReportData } from "./js/validation.js?v=20260629-3";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260629-3";
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-4";
+import { buildLocalReport } from "./js/local-report.js?v=20260629-4";
+import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-4";
+import { AphStorage } from "./js/storage.js?v=20260629-4";
+import { validateReportData } from "./js/validation.js?v=20260629-4";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260629-4";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -37,6 +37,7 @@ class AphReportGenerator extends HTMLElement {
       birthDate: "",
       role: "",
       victimCompany: "",
+      manualDescription: "Não",
       simpleDescription: "",
       victimSituation: "",
       otherVictimSituation: "",
@@ -564,6 +565,7 @@ class AphReportGenerator extends HTMLElement {
     this.toggle("[data-other-occurrence]", data.occurrenceType === "Outros");
     this.toggle("[data-scene-fields]", data.startMode === "scene");
     this.toggle("[data-equipment-fields]", data.equipmentInvolved === "Sim");
+    this.toggle("[data-manual-description-fields]", data.manualDescription === "Sim");
     this.toggle("[data-other-victim-situation]", data.victimSituation === "Outros");
     this.toggle("[data-other-actions]", data.actions.includes("Outro"));
     this.toggle("[data-hospital-fields]", data.destination === "hospital");
@@ -694,6 +696,9 @@ class AphReportGenerator extends HTMLElement {
     const occurrenceLine = `*Ocorrência*: ${getOccurrenceType(data)}`;
     let normalizedReport = report.replace(/[ \t]+(\*J(?:09|10|11|12)-\*)/g, "\n$1");
     normalizedReport = normalizedReport.replace(/\n{3,}/g, "\n\n");
+    if (data.manualDescription !== "Sim") {
+      normalizedReport = normalizedReport.replace(/\bConforme relato,?\s*/gi, "");
+    }
     normalizedReport = this.ensureHospitalTimelineLines(normalizedReport, data);
     normalizedReport = this.normalizeTeamLabels(normalizedReport);
     if (/^\*Ocorrência\*:\s*.*$/m.test(report)) {

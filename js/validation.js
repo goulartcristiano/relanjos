@@ -1,7 +1,6 @@
 const REQUIRED_FIELDS = [
   ["date", "Data da ocorrência"],
   ["dispatchTime", "Horário do acionamento"],
-  ["location", "Local"],
   ["victimName", "Nome da vítima"],
   ["driverRescuer", "Condutor/Socorrista"],
   ["rescuer", "Socorrista"]
@@ -15,8 +14,14 @@ export function validateReportData(data) {
   if (data.occurrenceType === "Outros" && !data.otherOccurrenceType.trim()) {
     errors.push({ field: "otherOccurrenceType", message: "Informe o tipo de ocorrência." });
   }
+  if (data.startMode === "scene" && !data.location.trim()) {
+    errors.push({ field: "location", message: "Informe o local da ocorrência." });
+  }
   if (data.equipmentInvolved === "Sim" && !data.equipment.trim()) {
     errors.push({ field: "equipment", message: "Informe o equipamento envolvido." });
+  }
+  if (data.manualDescription === "Sim" && !data.simpleDescription.trim()) {
+    errors.push({ field: "simpleDescription", message: "Preencha a descrição manual ou selecione Não." });
   }
   if (data.victimSituation === "Outros" && !data.otherVictimSituation.trim()) {
     errors.push({ field: "otherVictimSituation", message: "Informe a situação da vítima." });

@@ -1,13 +1,13 @@
-import { getRegistryLabel } from "../report-utils.js?v=20260629-3";
+import { getRegistryLabel } from "../report-utils.js?v=20260629-4";
 import {
   checkboxField,
   inputField,
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260629-3";
-import { formButtonsTemplate } from "./buttons.js?v=20260629-3";
-import { escapeAttr } from "./html.js?v=20260629-3";
+} from "./fields.js?v=20260629-4";
+import { formButtonsTemplate } from "./buttons.js?v=20260629-4";
+import { escapeAttr } from "./html.js?v=20260629-4";
 
 const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
 const VICTIM_SITUATIONS = [
@@ -50,7 +50,6 @@ export function formTemplate(state) {
         <div class="fields">
           ${inputField(state, "Data", "date", "date")}
           ${inputField(state, "Horário do acionamento", "dispatchTime", "time")}
-          ${inputField(state, "Local", "location")}
         </div>
       </section>
 
@@ -61,6 +60,7 @@ export function formTemplate(state) {
           ${radioField(state, "startMode", "scene", "Equipe deslocou até a ocorrência")}
         </div>
         <div class="fields" data-scene-fields hidden>
+          ${inputField(state, "Local", "location")}
           ${inputField(state, "J10 Chegada ao Local da Ocorrência", "arrivalSceneTime", "time")}
         </div>
       </section>
@@ -82,8 +82,14 @@ export function formTemplate(state) {
       </section>
 
       <section class="section">
-        <h2>4. Descrição simples</h2>
-        ${textareaField(state, "Descrição", "simpleDescription", "span-2")}
+        <h2>4. Relato da vítima</h2>
+        <div class="choice-group">
+          ${radioField(state, "manualDescription", "Não", "Não")}
+          ${radioField(state, "manualDescription", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-manual-description-fields hidden>
+          ${textareaField(state, "Conforme relato, ...", "simpleDescription", "span-2")}
+        </div>
       </section>
 
       <section class="section">
