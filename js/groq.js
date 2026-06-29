@@ -50,7 +50,7 @@ function buildUserPrompt(data) {
         ? "Fluxo reduzido. Omitir chegada ao local da ocorrência."
         : "Inserir chegada ao local da ocorrência se informada."
     },
-    estruturaObrigatoriaDescricao: "A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.",
+    estruturaObrigatoriaDescricao: "A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} a vitima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.",
     dadosDaVitima: {
       nome: data.victimName,
       sexo: data.sex,
@@ -170,7 +170,7 @@ Regras obrigatórias:
 * Não diagnostique hipertensão, hipoglicemia, AVC, infarto ou outra doença.
 
 Estrutura obrigatória do parágrafo de descrição:
-A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. {{descricaoSimples}} Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.
+A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. {{descricaoSimples}} Durante a avaliação foram observados sinais vitais {{resultadoSinaisVitais}} [PEGUE a idade do paciente e seus sinais vitais e diga se os dados são estavais, alterados, instaveis ou inexistente]. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.
 
 Regras da descrição:
 * Siga essa ordem narrativa para texto simples ou técnico.
