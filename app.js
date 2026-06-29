@@ -1,15 +1,14 @@
-const GROQ_API_KEY = "";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
-
-// Em produção, a chave da API não deve ficar no frontend. Proteja a chave em um backend
-// e faça o navegador chamar apenas a sua rota segura.
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-2";
+import { buildLocalReport } from "./js/local-report.js?v=20260629-2";
+import { getOccurrenceType, getRegistryLabel, formatTimelineTime } from "./js/report-utils.js?v=20260629-2";
+import { AphStorage } from "./js/storage.js?v=20260629-2";
+import { validateReportData } from "./js/validation.js?v=20260629-2";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this.storageKey = "aph-report-form-v1";
-    this.apiStorageKey = "aph-groq-api-key";
+    this.storage = new AphStorage();
     this.state = this.getInitialState();
   }
 
@@ -38,6 +37,8 @@ class AphReportGenerator extends HTMLElement {
       role: "",
       victimCompany: "",
       simpleDescription: "",
+      victimSituation: "",
+      otherVictimSituation: "",
       generalState: "",
       chiefComplaint: "",
       injuries: "",
@@ -64,24 +65,19 @@ class AphReportGenerator extends HTMLElement {
       baseArrivalTime: "",
       driverRescuer: "",
       rescuer: "",
-      report: ""
+      report: "",
+      reportMode: ""
     };
   }
 
   loadState() {
-    const saved = localStorage.getItem(this.storageKey);
-    if (!saved) return;
-    try {
-      this.state = { ...this.getInitialState(), ...JSON.parse(saved) };
-    } catch {
-      localStorage.removeItem(this.storageKey);
-    }
+    this.state = this.storage.loadForm(this.getInitialState());
   }
 
   saveState() {
     const data = this.collectFormData();
     this.state = { ...this.state, ...data };
-    localStorage.setItem(this.storageKey, JSON.stringify(this.state));
+    this.storage.saveForm(this.state);
   }
 
   render() {
@@ -232,6 +228,11 @@ class AphReportGenerator extends HTMLElement {
           box-shadow: 0 0 0 3px rgba(23, 128, 194, 0.16);
         }
 
+        [aria-invalid="true"] {
+          border-color: var(--danger);
+          box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.12);
+        }
+
         .span-2 {
           grid-column: 1 / -1;
         }
@@ -376,6 +377,31 @@ class AphReportGenerator extends HTMLElement {
           margin-bottom: 12px;
         }
 
+        .output-title {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+        }
+
+        .mode-badge {
+          display: inline-flex;
+          align-items: center;
+          min-height: 26px;
+          padding: 4px 8px;
+          border-radius: 6px;
+          background: #dceffc;
+          color: var(--brand);
+          font-size: 0.76rem;
+          font-weight: 800;
+        }
+
+        .mode-badge.ai {
+          background: #e3f5ec;
+          color: var(--ok);
+        }
+
         .output h2 {
           margin: 0;
         }
@@ -491,7 +517,7 @@ class AphReportGenerator extends HTMLElement {
             <p class="subtitle">Atendimento pré-hospitalar em área portuária</p>
           </div>
           <div class="top-actions">
-            <button class="secondary" type="button" data-api-key>Configurar API</button>
+            <button class="secondary" type="button" data-api-key>Configurar API (opcional)</button>
             <button class="secondary" type="button" data-show-api-help>Criar API Groq grátis</button>
           </div>
         </header>
@@ -499,8 +525,8 @@ class AphReportGenerator extends HTMLElement {
         <section class="instructions" aria-label="Instruções de uso" data-api-help hidden>
           <h2>Como usar</h2>
           <ol>
-            <li>Abra a página da Groq, entre na sua conta e crie uma chave.</li>
-            <li>Volte aqui, clique em Configurar API e cole a chave.</li>
+            <li>A chave da Groq é opcional. Sem ela, o relatório é montado pelo template local.</li>
+            <li>Para usar IA, abra a Groq, crie uma chave e informe-a em Configurar API.</li>
             <li>Preencha o atendimento e clique em Gerar relatório.</li>
           </ol>
           <a class="button" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Abrir criação de API na Groq</a>
@@ -511,7 +537,7 @@ class AphReportGenerator extends HTMLElement {
             <section class="section">
               <h2>1. Dados da ocorrência</h2>
               <div class="fields">
-                ${this.selectField("Tipo de ocorrência", "occurrenceType", ["Atendimento Trauma", "Atendimento Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"])}
+                ${this.selectField("Tipo de ocorrência", "occurrenceType", ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"])}
                 <span></span>
               </div>
               <div class="fields" data-other-occurrence hidden>
@@ -559,7 +585,13 @@ class AphReportGenerator extends HTMLElement {
             <section class="section">
               <h2>5. Avaliação</h2>
               <div class="fields">
+                ${this.selectField("Situação da vítima", "victimSituation", ["", "Deambulando", "Em decúbito dorsal", "Em decúbito ventral", "Em decúbito lateral direito", "Em decúbito lateral esquerdo", "Sentado", "Encarcerado", "Outros"])}
                 ${this.inputField("Estado geral", "generalState")}
+              </div>
+              <div class="fields" data-other-victim-situation hidden>
+                ${this.inputField("Informe a situação da vítima", "otherVictimSituation")}
+              </div>
+              <div class="fields">
                 ${this.inputField("Queixa principal", "chiefComplaint")}
                 ${this.inputField("Lesões encontradas", "injuries")}
                 ${this.inputField("Observações clínicas relevantes", "clinicalNotes")}
@@ -603,7 +635,7 @@ class AphReportGenerator extends HTMLElement {
                 ${this.inputField("Profissional que recebeu a vítima", "receiverName")}
                 ${this.selectField("Função do profissional", "receiverRole", ["Médico", "Médica", "Enfermeiro", "Enfermeira", "Outro"])}
                 <label>
-                  <span data-registry-label>${this.getRegistryLabel(this.state.receiverRole)}</span>
+                  <span data-registry-label>${getRegistryLabel(this.state.receiverRole)}</span>
                   <input type="text" name="receiverRegistry" value="${this.escapeAttr(this.state.receiverRegistry || "")}">
                 </label>
                 ${this.inputField("J09 Deslocamento ao Hospital", "hospitalDepartureTime", "time")}
@@ -639,11 +671,14 @@ class AphReportGenerator extends HTMLElement {
 
           <aside class="output">
             <div class="output-head">
-              <h2>Relatório gerado</h2>
+              <div class="output-title">
+                <h2>Relatório gerado</h2>
+                <span class="mode-badge ${this.state.reportMode === "ai" ? "ai" : ""}" data-report-mode ${this.state.reportMode ? "" : "hidden"}>${this.state.reportMode === "ai" ? "Com IA" : "Template local"}</span>
+              </div>
               <button class="secondary" type="button" data-copy>Copiar relatório</button>
             </div>
             <textarea class="report-editor" data-output aria-label="Relatório gerado editável">${this.escapeHtml(this.state.report || "")}</textarea>
-            <p class="status" data-status></p>
+            <p class="status" data-status role="status" aria-live="polite"></p>
           </aside>
         </div>
       </main>
@@ -652,7 +687,8 @@ class AphReportGenerator extends HTMLElement {
 
   bindEvents() {
     const form = this.shadowRoot.querySelector("form");
-    form.addEventListener("input", () => {
+    form.addEventListener("input", (event) => {
+      event.target.removeAttribute("aria-invalid");
       this.saveState();
       this.updateConditionalFields();
     });
@@ -669,7 +705,7 @@ class AphReportGenerator extends HTMLElement {
     });
     this.shadowRoot.querySelector("[data-output]").addEventListener("input", () => {
       this.state.report = this.getReportText();
-      localStorage.setItem(this.storageKey, JSON.stringify({ ...this.collectFormData(), report: this.state.report }));
+      this.storage.saveForm({ ...this.collectFormData(), report: this.state.report, reportMode: this.state.reportMode });
     });
     this.shadowRoot.querySelector("[data-clear]").addEventListener("click", () => this.clearForm());
     this.shadowRoot.querySelector("[data-api-key]").addEventListener("click", () => this.configureApiKey());
@@ -704,7 +740,7 @@ class AphReportGenerator extends HTMLElement {
       <label>
         <span>${label}</span>
         <select name="${name}">
-          ${options.map((option) => `<option value="${this.escapeAttr(option)}" ${this.state[name] === option ? "selected" : ""}>${option}</option>`).join("")}
+          ${options.map((option) => `<option value="${this.escapeAttr(option)}" ${this.state[name] === option ? "selected" : ""}>${option || "Selecione"}</option>`).join("")}
         </select>
       </label>
     `;
@@ -734,10 +770,11 @@ class AphReportGenerator extends HTMLElement {
     const formData = new FormData(form);
     const data = this.getInitialState();
     for (const key of Object.keys(data)) {
-      if (key !== "actions" && key !== "report") data[key] = formData.get(key) || "";
+      if (key !== "actions" && key !== "report" && key !== "reportMode") data[key] = formData.get(key) || "";
     }
     data.actions = formData.getAll("actions");
     data.report = this.getReportText();
+    data.reportMode = this.state.reportMode;
     return data;
   }
 
@@ -746,11 +783,12 @@ class AphReportGenerator extends HTMLElement {
     this.toggle("[data-other-occurrence]", data.occurrenceType === "Outros");
     this.toggle("[data-scene-fields]", data.startMode === "scene");
     this.toggle("[data-equipment-fields]", data.equipmentInvolved === "Sim");
+    this.toggle("[data-other-victim-situation]", data.victimSituation === "Outros");
     this.toggle("[data-other-actions]", data.actions.includes("Outro"));
     this.toggle("[data-hospital-fields]", data.destination === "hospital");
     this.toggle("[data-other-destination]", data.destination === "other");
     const registryLabel = this.shadowRoot.querySelector("[data-registry-label]");
-    if (registryLabel) registryLabel.textContent = this.getRegistryLabel(data.receiverRole);
+    if (registryLabel) registryLabel.textContent = getRegistryLabel(data.receiverRole);
   }
 
   toggle(selector, visible) {
@@ -761,43 +799,28 @@ class AphReportGenerator extends HTMLElement {
   async generateReport() {
     this.saveState();
     const data = this.collectFormData();
+    const errors = validateReportData(data);
+    this.clearValidationErrors();
+    if (errors.length) {
+      this.showValidationErrors(errors);
+      return;
+    }
+
     const button = this.shadowRoot.querySelector("[data-generate]");
     this.setStatus("Gerando relatório...");
     button.disabled = true;
     try {
       const apiKey = this.getApiKey();
       if (!apiKey) {
-        this.configureApiKey();
-        throw new Error("Configure a chave da API Groq para gerar o relatório.");
+        const report = buildLocalReport(data);
+        this.saveGeneratedReport(report, data, "local");
+        this.setStatus("Relatório gerado sem IA.", "ok");
+        return;
       }
 
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: GROQ_MODEL,
-          temperature: 0.2,
-          messages: [
-            { role: "system", content: this.getSystemPrompt() },
-            { role: "user", content: this.buildUserPrompt(data) }
-          ]
-        })
-      });
-
-      if (!response.ok) {
-        const details = await response.text();
-        throw new Error(`Falha na API Groq (${response.status}). ${details}`);
-      }
-
-      const payload = await response.json();
-      const report = this.normalizeReport(payload.choices?.[0]?.message?.content?.trim(), data);
-      if (!report) throw new Error("A API não retornou um relatório.");
-      this.state.report = report;
-      this.shadowRoot.querySelector("[data-output]").value = report;
-      localStorage.setItem(this.storageKey, JSON.stringify({ ...data, report }));
+      const generatedReport = await generateGroqReport(apiKey, data);
+      const report = this.normalizeReport(generatedReport, data);
+      this.saveGeneratedReport(report, data, "ai");
       this.setStatus("Relatório gerado.", "ok");
     } catch (error) {
       this.setStatus(error.message, "error");
@@ -807,18 +830,49 @@ class AphReportGenerator extends HTMLElement {
   }
 
   getApiKey() {
-    return GROQ_API_KEY || localStorage.getItem(this.apiStorageKey) || "";
+    return GROQ_API_KEY || this.storage.getApiKey();
+  }
+
+  saveGeneratedReport(report, data, mode) {
+    this.state.report = report;
+    this.state.reportMode = mode;
+    this.shadowRoot.querySelector("[data-output]").value = report;
+    this.storage.saveForm({ ...data, report, reportMode: mode });
+    this.updateReportMode(mode);
+  }
+
+  clearValidationErrors() {
+    this.shadowRoot.querySelectorAll("[aria-invalid='true']").forEach((field) => {
+      field.removeAttribute("aria-invalid");
+    });
+  }
+
+  showValidationErrors(errors) {
+    const messages = [...new Set(errors.map((error) => error.message))];
+    this.setStatus(`Corrija os dados: ${messages.join(" ")}`, "error");
+    errors.forEach(({ field }) => {
+      this.shadowRoot.querySelector(`[name="${field}"]`)?.setAttribute("aria-invalid", "true");
+    });
+    this.shadowRoot.querySelector(`[name="${errors[0].field}"]`)?.focus();
+  }
+
+  updateReportMode(mode) {
+    const badge = this.shadowRoot.querySelector("[data-report-mode]");
+    if (!badge) return;
+    badge.hidden = !mode;
+    badge.textContent = mode === "ai" ? "Com IA" : "Template local";
+    badge.classList.toggle("ai", mode === "ai");
   }
 
   configureApiKey() {
-    const current = localStorage.getItem(this.apiStorageKey) || "";
+    const current = this.storage.getApiKey();
     const apiKey = window.prompt("Chave da API Groq", current);
     if (apiKey === null) return;
     if (apiKey.trim()) {
-      localStorage.setItem(this.apiStorageKey, apiKey.trim());
+      this.storage.saveApiKey(apiKey);
       this.setStatus("Chave da API salva neste navegador.", "ok");
     } else {
-      localStorage.removeItem(this.apiStorageKey);
+      this.storage.saveApiKey("");
       this.setStatus("Chave da API removida.", "ok");
     }
   }
@@ -836,7 +890,7 @@ class AphReportGenerator extends HTMLElement {
   clearForm() {
     if (!window.confirm("Limpar todos os dados do formulário?")) return;
     this.state = this.getInitialState();
-    localStorage.removeItem(this.storageKey);
+    this.storage.clearForm();
     this.render();
     this.bindEvents();
     this.updateConditionalFields();
@@ -856,7 +910,7 @@ class AphReportGenerator extends HTMLElement {
 
   normalizeReport(report, data) {
     if (!report) return "";
-    const occurrenceLine = `*Ocorrência*: ${this.getOccurrenceType(data)}`;
+    const occurrenceLine = `*Ocorrência*: ${getOccurrenceType(data)}`;
     let normalizedReport = report.replace(/[ \t]+(\*J(?:09|10|11|12)-\*)/g, "\n$1");
     normalizedReport = normalizedReport.replace(/\n{3,}/g, "\n\n");
     normalizedReport = this.ensureHospitalTimelineLines(normalizedReport, data);
@@ -878,8 +932,8 @@ class AphReportGenerator extends HTMLElement {
     const hasHospitalArrival = /\*J10-\*\s*(?:\d{2}:\d{2}hs|\*{4})\s*Chegada ao Hospital/i.test(report);
     if (hasHospitalDeparture && hasHospitalArrival) return report;
 
-    const departureTime = data.destination === "hospital" ? this.formatTimelineTime(data.hospitalDepartureTime) : "****";
-    const arrivalTime = data.destination === "hospital" ? this.formatTimelineTime(data.hospitalArrivalTime) : "****";
+    const departureTime = data.destination === "hospital" ? formatTimelineTime(data.hospitalDepartureTime) : "****";
+    const arrivalTime = data.destination === "hospital" ? formatTimelineTime(data.hospitalArrivalTime) : "****";
     const linesToInsert = [];
     if (!hasHospitalDeparture) linesToInsert.push(`*J09-* ${departureTime} Deslocamento ao Hospital`);
     if (!hasHospitalArrival) linesToInsert.push(`*J10-* ${arrivalTime} Chegada ao Hospital`);
@@ -891,272 +945,6 @@ class AphReportGenerator extends HTMLElement {
       return lines.join("\n");
     }
     return `${report.trimEnd()}\n${linesToInsert.join("\n")}`;
-  }
-
-  formatTimelineTime(value) {
-    return value ? `${value}hs` : "****";
-  }
-
-  getOccurrenceType(data) {
-    if (data.occurrenceType === "Outros" && data.otherOccurrenceType.trim()) {
-      return data.otherOccurrenceType.trim();
-    }
-    return data.occurrenceType;
-  }
-
-  getRegistryLabel(role) {
-    if (role === "Médico" || role === "Médica") return "CRM";
-    if (role === "Enfermeiro" || role === "Enfermeira") return "COREN";
-    return "Registro profissional";
-  }
-
-  buildUserPrompt(data) {
-    const payload = {
-      dadosDaOcorrencia: {
-        tipo: this.getOccurrenceType(data),
-        tipoSelecionado: data.occurrenceType,
-        outroTipoInformado: data.otherOccurrenceType,
-        data: this.formatDate(data.date),
-        horarioAcionamento: this.formatTime(data.dispatchTime),
-        local: data.location
-      },
-      contextoDoAtendimento: {
-        inicio: data.startMode === "base" ? "Vítima compareceu à Base" : "Equipe deslocou até a ocorrência",
-        j09HoraDoAcionamento: this.formatTime(data.dispatchTime),
-        j10ChegadaAoLocalDaOcorrencia: data.startMode === "scene" ? this.formatTime(data.arrivalSceneTime) : "",
-        regra: data.startMode === "base" ? "Fluxo reduzido. Omitir chegada ao local da ocorrência." : "Inserir chegada ao local da ocorrência se informada."
-      },
-      dadosDaVitima: {
-        nome: data.victimName,
-        sexo: data.sex,
-        idade: data.age,
-        dataDeNascimento: this.formatDate(data.birthDate),
-        funcao: data.role,
-        empresaDaVitima: data.victimCompany,
-        equipamentoEnvolvido: data.equipmentInvolved,
-        equipamento: data.equipmentInvolved === "Sim" ? data.equipment : "",
-        regraEquipamento: data.equipmentInvolved === "Sim" && data.equipment
-          ? "Inserir no relatório a linha *Equipamento envolvido*: logo abaixo da linha *Local*."
-          : "Não inserir linha de equipamento envolvido."
-      },
-      descricaoSimples: {
-        texto: data.simpleDescription,
-        regra: "O socorrista pode escrever em linguagem comum ou já em linguagem técnica. Se a descrição já informar destino, hospital, profissional recebedor, CRM, COREN, recusa ou liberação, use esses dados uma única vez e não repita a mesma informação em outra frase."
-      },
-      avaliacao: {
-        estadoGeral: data.generalState,
-        queixaPrincipal: data.chiefComplaint,
-        lesoesEncontradas: data.injuries,
-        observacoesClinicas: data.clinicalNotes,
-        medicamentosDeUsoContinuo: data.continuousMeds,
-        historicoInformado: data.history
-      },
-      sinaisVitais: {
-        PA: data.bp,
-        FC: data.hr,
-        FR: data.rr,
-        SpO2: data.spo2,
-        HGT: data.hgt,
-        Glasgow: data.glasgow
-      },
-      condutas: {
-        selecionadas: data.actions,
-        outras: data.actions.includes("Outro") ? data.otherActions : ""
-      },
-      destinoAposAph: this.buildDestination(data),
-      linhaDoTempoJ: {
-        j09HoraDoAcionamento: this.formatTime(data.dispatchTime) || "****",
-        j10ChegadaAoLocalDaOcorrencia: data.startMode === "scene" ? this.formatTime(data.arrivalSceneTime) || "****" : "OMITIR",
-        j09DeslocamentoAoHospital: data.destination === "hospital" ? this.formatTime(data.hospitalDepartureTime) || "****" : "****",
-        j10ChegadaAoHospital: data.destination === "hospital" ? this.formatTime(data.hospitalArrivalTime) || "****" : "****",
-        j11TerminoDaOcorrencia: this.formatTime(data.finishTime) || "****",
-        j12ChegadaNaBase: this.formatTime(data.baseArrivalTime) || "****",
-        regra: "Sempre inserir os J de deslocamento ao hospital e chegada ao hospital. Se não houve deslocamento ao hospital, usar exatamente ****. Cada J deve ficar em uma linha separada."
-      },
-      equipe: {
-        condutorSocorrista: data.driverRescuer,
-        socorrista: data.rescuer
-      }
-    };
-
-    return `Gere somente o relatório final com base nos dados abaixo.\n\n${JSON.stringify(payload, null, 2)}`;
-  }
-
-  buildDestination(data) {
-    if (data.destination === "hospital") {
-      return {
-        destino: "Conduzida ao hospital",
-        hospital: data.hospital,
-        profissionalQueRecebeu: data.receiverName,
-        funcaoDoProfissional: data.receiverRole,
-        tipoDeRegistro: this.getRegistryLabel(data.receiverRole),
-        registroProfissional: data.receiverRegistry,
-        regra: "Mencionar obrigatoriamente na descrição que a vítima foi conduzida ao hospital informado e recebida pelo profissional informado, com o registro informado. Exemplo: Após APH, vítima foi conduzida ao hospital NOME, sendo recebido pelo NOME DO PROFISSIONAL, REGISTRO. Não assumir que sempre é médico."
-      };
-    }
-    if (data.destination === "refusal") {
-      return {
-        destino: "Recusou encaminhamento e assinou termo de recusa",
-        j09Hospital: "****",
-        j10Hospital: "****",
-        textoBase: "Após atendimento pré-hospitalar, aferição dos sinais vitais e orientações pertinentes, o paciente recusou encaminhamento ao hospital, assinando o termo de recusa de transporte.",
-        regra: "Mencionar obrigatoriamente na descrição a recusa de encaminhamento ao hospital e a assinatura do termo de recusa de transporte."
-      };
-    }
-    if (data.destination === "released") {
-      return {
-        destino: "Liberada no local / sem necessidade de transporte",
-        j09Hospital: "****",
-        j10Hospital: "****",
-        regra: "Mencionar obrigatoriamente na descrição que a vítima foi liberada no local/base ou permaneceu no local/base após avaliação e orientações, quando compatível. Não mencionar recusa nem hospital."
-      };
-    }
-    return {
-      destino: "Outro",
-      descricao: data.otherDestination,
-      j09Hospital: "****",
-      j10Hospital: "****",
-      regra: "Mencionar obrigatoriamente na descrição o destino descrito pelo usuário."
-    };
-  }
-
-  getSystemPrompt() {
-    return `
-Você é um profissional especializado na redação técnica de relatórios de Atendimento Pré-Hospitalar, APH.
-
-Sua função é transformar dados simples em um relatório técnico, objetivo, claro, profissional e formatado para WhatsApp.
-
-Regras obrigatórias:
-* Responda somente com o relatório final.
-* Não explique nada.
-* Não adicione comentários.
-* Não use markdown extra além dos asteriscos necessários para WhatsApp.
-* Nunca invente fatos.
-* A linha "*Ocorrência*:" deve usar exatamente o tipo informado em dadosDaOcorrencia.tipo.
-* Nunca copie "Atendimento Clínico" do modelo se o tipo informado for outro.
-* Nunca invente diagnóstico médico.
-* Nunca invente sinais vitais.
-* Nunca aumente a gravidade da ocorrência.
-* Nunca altere nomes, datas, horários, locais, empresas, hospital, CRM, COREN ou outro registro.
-* Nunca altere valores dos sinais vitais.
-* Se algum dado estiver vazio, não invente.
-* Se não houve transporte ao hospital, não escreva que a vítima foi conduzida.
-* O destino selecionado em "Destino após o APH" deve sempre aparecer no parágrafo de descrição.
-* Se o destino, hospital, profissional recebedor, CRM, COREN, recusa ou liberação já estiverem informados na descrição do usuário, não duplicar essas informações.
-* Quando a descrição do usuário já estiver técnica, preservar a informação técnica e apenas ajustar clareza, fluidez e formato.
-* Não repetir a mesma condução, hospital, profissional ou registro em duas frases diferentes.
-* Se houve recusa, mencionar que o paciente recusou encaminhamento ao hospital e assinou o termo de recusa de transporte.
-* Se não houve recusa, não mencionar termo de recusa.
-* Se a vítima foi liberada no local, não mencionar hospital.
-* Se a vítima foi conduzida ao hospital, mencionar obrigatoriamente o hospital, o profissional que recebeu a vítima e o registro informado.
-* Se a função do profissional for Médico ou Médica, tratar o registro como CRM.
-* Se a função do profissional for Enfermeiro ou Enfermeira, tratar o registro como COREN.
-* Se a vítima compareceu à base, não escrever que a equipe chegou ao local da ocorrência.
-* Se a equipe deslocou até a ocorrência, mencionar "na chegada ao local" quando fizer sentido.
-* Usar linguagem técnica, mas sem exagerar.
-* Não diagnosticar hipertensão, hipoglicemia, AVC, infarto ou qualquer doença.
-* Pode descrever sinais observados ou relatados, como "apresentando pressão arterial elevada", se o dado foi informado.
-* Pode citar histórico informado, como "paciente relata ser hipertensa e fazer uso de losartana", se informado.
-
-Transformações desejadas:
-* "homem" -> "paciente masculino"
-* "mulher" -> "paciente feminina"
-* "chegou caminhando" -> "deambulando"
-* "estava caminhando" -> "deambulando"
-* "acordado" -> "consciente"
-* "respondendo normal" -> "orientado"
-* "conversando normalmente" -> "contactuante"
-* "lúcido" -> "lúcido, orientado e contactuante"
-* "falou que caiu" -> "relatou que sofreu queda"
-* "caiu da escada" -> "queda de altura"
-* "tropeçou e caiu" -> "queda de própria altura"
-* "corte" -> "ferimento corto-contuso"
-* "testa" -> "região frontal do crânio"
-* "perto do olho" -> "região periorbital"
-* "perto da sobrancelha" -> "próximo ao supercílio"
-* "inchaço" -> "edema"
-* "dor" -> "algia"
-* "machucado" -> "lesão"
-* "foi levado" -> "foi conduzido"
-* "não quis ir ao hospital" -> "recusou encaminhamento ao hospital"
-* "assinou a recusa" -> "assinou o termo de recusa"
-* "limpou o corte" -> "realizada assepsia"
-* "fez curativo" -> "realizado curativo simples"
-
-Formato obrigatório:
-*Ocorrência*: tipo informado em dadosDaOcorrencia.tipo
-
-*Data*: DD/MM/AAAA
-*Horário*: HH:MMhs
-*Local*: Local informado
-*Equipamento envolvido*: equipamento informado, somente se Equipamento envolvido for Sim
-
-*Nome*: Nome da vítima
-*Idade*: idade
-*DN*: DD/MM/AAAA
-*Função*: Função
-*Empresa*: Empresa
-
-*Descrição:*
-Texto técnico em parágrafo único.
-
-*Sinais Vitais:*
-PA: valor informado
-FC: valor informado
-FR: valor informado
-SpO₂: valor informado
-HGT: valor informado
-Glasgow: valor informado
-
-*Ação Imediata:*
-Conduta 1;
-Conduta 2;
-
-*Equipe:*
-*Cond./Socorrista: * Nome
-*Socorrista:* Nome
-
-*J09-* HH:MMhs Hora do Acionamento
-*J10-* HH:MMhs Chegada ao Local da Ocorrência
-*J09-* HH:MMhs Deslocamento ao Hospital
-*J10-* HH:MMhs Chegada ao Hospital
-*J11-* HH:MMhs Término da Ocorrência
-*J12-* HH:MMhs Chegada na Base.
-
-Regras finais:
-* Manter os asteriscos do WhatsApp exatamente.
-* Manter as linhas em branco exatamente como no formato obrigatório e nos exemplos.
-* Separar os blocos principais com uma linha em branco.
-* Não juntar cabeçalhos, dados, descrição, sinais vitais, ação imediata, equipe e linha do tempo em um bloco único.
-* Se Equipamento envolvido for "Sim", inserir a linha "*Equipamento envolvido*: valor informado" imediatamente abaixo da linha "*Local*".
-* Se Equipamento envolvido for "Não" ou estiver vazio, omitir a linha de equipamento.
-* Sempre inserir a linha "*J09-* **** Deslocamento ao Hospital" quando não houver deslocamento ao hospital.
-* Sempre inserir a linha "*J10-* **** Chegada ao Hospital" quando não houver chegada ao hospital.
-* Nunca colocar dois J na mesma linha. Cada linha J deve ficar sozinha.
-* Usar "hs" nos horários.
-* Usar mmHg, bpm, rpm, mg/dL quando o usuário não digitar unidade.
-* Não duplicar unidades se o usuário já digitou.
-* Não remover linhas importantes.
-* Não deixar espaços exagerados.
-* Padronizar J sempre em maiúsculo.
-* Usar "Ação Imediata" com I maiúsculo.
-* Na equipe, usar exatamente "*Cond./Socorrista: *" e "*Socorrista:*" como rótulos.
-* Em caso de vítima que compareceu à Base, omitir a linha "Chegada ao Local da Ocorrência".
-* Em caso de não transporte, manter:
-  *J09-* **** Deslocamento ao Hospital
-  *J10-* **** Chegada ao Hospital
-`.trim();
-  }
-
-  formatDate(value) {
-    if (!value) return "";
-    const [year, month, day] = value.split("-");
-    if (!year || !month || !day) return value;
-    return `${day}/${month}/${year}`;
-  }
-
-  formatTime(value) {
-    return value || "";
   }
 
   escapeHtml(value) {

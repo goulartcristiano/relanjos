@@ -7,12 +7,16 @@ O usuário preenche dados simples do atendimento e a aplicação usa a API da Gr
 ## Recursos
 
 - Formulário completo de ocorrência APH
-- Geração de relatório técnico com IA
+- Geração de relatório pelo template local, mesmo sem chave de API
+- Geração de relatório técnico com IA quando a Groq estiver configurada
 - Relatório final editável antes da cópia
 - Botão para copiar o relatório formatado
 - Salvamento automático no navegador com `localStorage`
 - Restauração automática dos dados ao reabrir a página
 - Campos condicionais conforme contexto, destino e equipamento envolvido
+- Validação de campos essenciais antes da geração
+- Validação da ordem cronológica dos horários J, incluindo ocorrências que atravessam a meia-noite
+- Identificação visual do modo usado: IA ou template local
 - Link e instruções para criação de chave gratuita na Groq
 - Interface responsiva em HTML, CSS e JavaScript puro
 
@@ -27,18 +31,15 @@ O usuário preenche dados simples do atendimento e a aplicação usa a API da Gr
 ## Como Usar
 
 1. Abra a aplicação no navegador.
-2. Clique em **Criar API Groq grátis** para ver as instruções e acessar a página de criação de chave.
-3. Clique em **Configurar API** e cole sua chave da Groq.
-4. Preencha os dados do atendimento.
-5. Clique em **Gerar relatório**.
-6. Revise ou edite o texto gerado, se necessário.
-7. Clique em **Copiar relatório**.
+2. Preencha os dados do atendimento.
+3. Clique em **Gerar relatório** para usar o template local.
+4. Para usar IA, clique em **Criar API Groq grátis**, crie uma chave e informe-a em **Configurar API**.
+5. Revise ou edite o texto gerado, se necessário.
+6. Clique em **Copiar relatório**.
 
 ## Rodando Localmente
 
-Como o projeto usa apenas arquivos estáticos, você pode abrir o `index.html` diretamente no navegador.
-
-Também é possível iniciar um servidor local:
+Como o projeto usa módulos JavaScript, execute-o por um servidor local:
 
 ```bash
 python3 -m http.server 8001
@@ -63,6 +64,12 @@ Para uso em produção, a chave da API não deve ficar no frontend. O ideal é p
 ├── index.html
 ├── style.css
 ├── app.js
+├── js/
+│   ├── groq.js
+│   ├── local-report.js
+│   ├── report-utils.js
+│   ├── storage.js
+│   └── validation.js
 └── img/
     └── logo.svg
 ```

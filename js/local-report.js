@@ -1,0 +1,152 @@
+import {
+  formatDate,
+  formatTimelineTime,
+  getOccurrenceType,
+  getRegistryLabel,
+  getVictimSituation
+} from "./report-utils.js?v=20260629-2";
+
+export function buildLocalReport(data) {
+  const lines = [
+    `*Ocorrência*: ${getOccurrenceType(data)}`,
+    "",
+    `*Data*: ${formatDate(data.date)}`,
+    `*Horário*: ${formatHeaderTime(data.dispatchTime)}`,
+    `*Local*: ${data.location}`
+  ];
+
+  if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
+    lines.push(`*Equipamento envolvido*: ${data.equipment.trim()}`);
+  }
+
+  lines.push(
+    "",
+    `*Nome*: ${data.victimName}`,
+    `*Idade*: ${formatAge(data.age)}`,
+    `*DN*: ${formatDate(data.birthDate)}`,
+    `*Função*: ${data.role}`,
+    `*Empresa*: ${data.victimCompany}`,
+    "",
+    "*Descrição:*",
+    buildLocalDescription(data),
+    "",
+    "*Sinais Vitais:*",
+    `PA: ${appendUnit(data.bp, "mmHg")}`,
+    `FC: ${appendUnit(data.hr, "bpm")}`,
+    `FR: ${appendUnit(data.rr, "rpm")}`,
+    `SpO₂: ${appendUnit(data.spo2, "%")}`,
+    `HGT: ${appendUnit(data.hgt, "mg/dL")}`,
+    `Glasgow: ${data.glasgow}`,
+    "",
+    "*Ação Imediata:*",
+    ...buildLocalActions(data),
+    "",
+    "*Equipe:*",
+    `*Cond./Socorrista: * ${data.driverRescuer}`,
+    `*Socorrista:* ${data.rescuer}`,
+    "",
+    `*J09-* ${formatTimelineTime(data.dispatchTime)} Hora do Acionamento`
+  );
+
+  if (data.startMode === "scene") {
+    lines.push(`*J10-* ${formatTimelineTime(data.arrivalSceneTime)} Chegada ao Local da Ocorrência`);
+  }
+
+  const transported = data.destination === "hospital";
+  lines.push(
+    `*J09-* ${transported ? formatTimelineTime(data.hospitalDepartureTime) : "****"} Deslocamento ao Hospital`,
+    `*J10-* ${transported ? formatTimelineTime(data.hospitalArrivalTime) : "****"} Chegada ao Hospital`,
+    `*J11-* ${formatTimelineTime(data.finishTime)} Término da Ocorrência`,
+    `*J12-* ${formatTimelineTime(data.baseArrivalTime)} Chegada na Base.`
+  );
+
+  return lines.join("\n");
+}
+
+function buildLocalDescription(data) {
+  const context = data.startMode === "scene" ? "para deslocamento até a ocorrência" : "na base";
+  const arrival = data.startMode === "scene"
+    ? "Na chegada ao local, a vítima encontrava-se"
+    : "Na base, a vítima encontrava-se";
+  const sentences = [
+    `A equipe foi acionada ${context} para atendimento de ${getOccurrenceType(data)}`
+  ];
+  const victimCondition = [getVictimSituation(data), data.generalState.trim()].filter(Boolean).join(", ");
+
+  if (victimCondition && data.chiefComplaint.trim()) {
+    sentences.push(`${arrival} ${victimCondition}, apresentando ${data.chiefComplaint.trim()}`);
+  } else if (victimCondition) {
+    sentences.push(`${arrival} ${victimCondition}`);
+  } else if (data.chiefComplaint.trim()) {
+    sentences.push(`A vítima apresentava ${data.chiefComplaint.trim()}`);
+  }
+
+  if (data.simpleDescription.trim()) sentences.push(`Conforme relato, ${data.simpleDescription.trim()}`);
+  if (data.injuries.trim()) sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
+  if (data.clinicalNotes.trim()) sentences.push(data.clinicalNotes.trim());
+  if (data.continuousMeds.trim()) sentences.push(`Faz uso demedicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
+  if (data.history.trim()) sentences.push(`Histórico informado: ${data.history.trim()}`);
+  if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
+    sentences.push(`Equipamento envolvido: ${data.equipment.trim()}`);
+  }
+
+  sentences.push(`Após o APH, ${buildLocalOutcome(data)}`);
+  return sentences.map(ensureSentence).join(" ");
+}
+
+function buildLocalOutcome(data) {
+  if (data.destination === "hospital") {
+    let outcome = `a vítima foi conduzida ao hospital${data.hospital ? ` ${data.hospital.trim()}` : ""}`;
+    if (data.receiverName.trim()) {
+      const role = data.receiverRole ? `${data.receiverRole} ` : "";
+      const registry = formatProfessionalRegistry(data);
+      outcome += `, sendo recebida por ${role}${data.receiverName.trim()}${registry ? `, ${registry}` : ""}`;
+    }
+    return outcome;
+  }
+  if (data.destination === "refusal") {
+    return "a vítima recusou encaminhamento ao hospital, assinando o termo de recusa de transporte";
+  }
+  if (data.destination === "released") {
+    return "a vítima permaneceu no local/base após avaliação e orientações, sem necessidade de transporte";
+  }
+  if (data.destination === "other" && data.otherDestination.trim()) return data.otherDestination.trim();
+  return "o destino após o atendimento não foi informado";
+}
+
+function buildLocalActions(data) {
+  const actions = data.actions.filter((action) => action !== "Outro");
+  if (data.actions.includes("Outro") && data.otherActions.trim()) actions.push(data.otherActions.trim());
+  return actions.length ? actions.map((action) => `${action};`) : [""];
+}
+
+function formatProfessionalRegistry(data) {
+  const registry = data.receiverRegistry.trim();
+  if (!registry) return "";
+  const label = getRegistryLabel(data.receiverRole);
+  if (label === "Registro profissional" || registry.toLowerCase().includes(label.toLowerCase())) return registry;
+  return `${label} ${registry}`;
+}
+
+function appendUnit(value, unit) {
+  const text = value.trim();
+  if (!text) return "";
+  if (unit === "%" ? text.includes("%") : text.toLowerCase().includes(unit.toLowerCase())) return text;
+  return `${text}${unit}`;
+}
+
+function ensureSentence(value) {
+  const text = value.trim();
+  if (!text) return "";
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
+function formatAge(value) {
+  const text = value.trim();
+  if (!text) return "";
+  return /ano/i.test(text) ? text : `${text} anos`;
+}
+
+function formatHeaderTime(value) {
+  return value ? `${value}hs` : "";
+}
