@@ -1,4 +1,4 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-7";
+import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-8";
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getOccurrenceType, getRegistryLabel, formatTimelineTime, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
 import { AphStorage } from "./js/storage.js?v=20260629-7";

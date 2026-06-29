@@ -44,13 +44,17 @@ function buildUserPrompt(data) {
     },
     contextoDoAtendimento: {
       inicio: data.startMode === "base" ? "Vítima compareceu à Base" : "Equipe deslocou até a ocorrência",
+      tipoAtendimento: data.startMode === "base" ? "na base" : "em deslocamento",
       j09HoraDoAcionamento: data.dispatchTime,
       j10ChegadaAoLocalDaOcorrencia: data.startMode === "scene" ? data.arrivalSceneTime : "",
       regra: data.startMode === "base"
         ? "Fluxo reduzido. Omitir chegada ao local da ocorrência."
         : "Inserir chegada ao local da ocorrência se informada."
     },
-    estruturaObrigatoriaDescricao: "A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} a vitima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. Conforme relato, {{descricaoSimples}}. Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} faz uso de{{medicamentosUsoContinuo}} informa historico de {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.",
+    estruturaObrigatoriaDescricao: {
+      base: "A equipe foi acionada na base para atendimento de {{tipoOcorrencia}}. A vítima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}.",
+      scene: "A equipe foi acionada para deslocamento até a ocorrência de {{tipoOcorrencia}}. Na chegada ao local, a vítima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}."
+    },
     dadosDaVitima: {
       nome: data.victimName,
       sexo: data.sex,
@@ -75,7 +79,11 @@ function buildUserPrompt(data) {
       lesoesEncontradas: data.injuries,
       observacoesClinicas: data.clinicalNotes,
       medicamentosDeUsoContinuo: data.continuousMeds,
-      historicoInformado: data.history
+      historicoInformado: data.history,
+      semLesoes: !data.injuries.trim(),
+      semObservacoesClinicas: !data.clinicalNotes.trim(),
+      semMedicamentos: !data.continuousMeds.trim(),
+      semHistorico: !data.history.trim()
     },
     sinaisVitais: {
       PA: data.bp,
@@ -160,6 +168,8 @@ Regras obrigatórias:
 * O destino selecionado deve sempre aparecer no parágrafo de descrição.
 * Se destino, hospital, profissional, registro, recusa ou liberação já estiverem no relato, reorganize-os no desfecho e não os repita.
 * Preserve descrições que já estejam técnicas, ajustando somente clareza, fluidez e formato.
+* Se contextoDoAtendimento.inicio for "Vítima compareceu à Base", use a abertura natural "A equipe foi acionada na base para atendimento de ...".
+* Se contextoDoAtendimento.inicio for "Equipe deslocou até a ocorrência", use a abertura natural "A equipe foi acionada para deslocamento até a ocorrência de ...".
 * Se não houve transporte, não diga que a vítima foi conduzida.
 * Em caso de recusa, mencione a recusa de encaminhamento e a assinatura do termo de recusa de transporte.
 * Em caso de liberação, não mencione recusa nem hospital.
@@ -170,13 +180,18 @@ Regras obrigatórias:
 * Não diagnostique hipertensão, hipoglicemia, AVC, infarto ou outra doença.
 
 Estrutura obrigatória do parágrafo de descrição:
-A equipe foi acionada {{contextoAtendimento}} para atendimento de {{tipoOcorrencia}}. {{chegadaLocal}} {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}. {{descricaoSimples}} Durante a avaliação foram observados sinais vitais {{resultadoSinaisVitais}} [PEGUE a idade do paciente e seus sinais vitais e diga se os dados são estavais, alterados, instaveis ou inexistente]. {{observacoesClinicas}} {{medicamentosUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}.
+Use a estrutura obrigatória apropriada ao contexto:
+* Quando contextoDoAtendimento.inicio for "Vítima compareceu à Base", use: "A equipe foi acionada na base para atendimento de {{tipoOcorrencia}}. A vítima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}."
+* Quando contextoDoAtendimento.inicio for "Equipe deslocou até a ocorrência", use: "A equipe foi acionada para deslocamento até a ocorrência de {{tipoOcorrencia}}. Na chegada ao local, a vítima encontrava-se {{situacaoVitima}}, {{estadoGeral}}, apresentando {{queixaPrincipal}}."
+Depois da abertura, siga com "{{descricaoSimples}} Durante a avaliação foram observados {{lesoesEncontradas}}. {{observacoesClinicas}} {{medicamentosDeUsoContinuo}} {{historicoInformado}} {{equipamentoEnvolvido}}. Após o APH, {{desfecho}}."
 
 Regras da descrição:
 * Siga essa ordem narrativa para texto simples ou técnico.
 * Substitua os marcadores pelos dados do formulário e nunca imprima chaves ou nomes de marcadores.
 * Omita frases ou trechos vazios, ajustando pontuação e concordância.
 * Quando descricaoSimples.habilitado for "Sim", insira "Conforme relato, ..." apenas se houver texto, e trate o conteúdo como texto bruto do socorrista para adaptar sem duplicar informações.
+* Quando lesoesEncontradas, observacoesClinicas, medicamentosDeUsoContinuo ou historicoInformado estiverem vazios, nulos, equivalentes a "nada", "inexistente", "sem achados" ou termos parecidos, omita o trecho em vez de forçar a frase.
+* Se as observações misturarem estado atual, uso de medicamento e histórico, reescreva em frases separadas e naturais, sem repetir o mesmo fato em mais de um trecho.
 * situacaoVitima pode ser deambulando, em decúbito, sentado, encarcerado ou outra situação informada.
 * Use "Na chegada ao local" somente quando houve deslocamento até a ocorrência.
 * Reorganize informações de desfecho já presentes no relato para a frase final "Após o APH", sem duplicação.
