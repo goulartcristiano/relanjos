@@ -1,10 +1,10 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
-import { AphStorage } from "./js/storage.js?v=20260701-3";
+import { AphStorage } from "./js/storage.js?v=20260701-4";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
 import { layoutTemplate } from "./js/ui/layout.js?v=20260701-3";
-import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-3";
-import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-3";
+import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-4";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-4";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {

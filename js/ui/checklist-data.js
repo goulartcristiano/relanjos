@@ -139,7 +139,7 @@ export function createInitialChecklistState() {
     activeCategory: CHECKLIST_CATEGORIES[0]?.id || "",
     categories: CHECKLIST_CATEGORIES.map((category) => ({
       ...category,
-      items: category.items.map((entry) => createChecklistItem(entry))
+      items: category.items.map((entry) => createChecklistItem(entry, {}, category.id))
     })),
     report: ""
   });
@@ -157,7 +157,7 @@ export function normalizeChecklistState(state) {
         ...sourceCategory,
         items: category.items.map((entry, entryIndex) => {
           const sourceItem = sourceItems.find((candidate) => candidate.label === entry.label) || sourceItems[entryIndex] || {};
-          return createChecklistItem(entry, sourceItem);
+          return createChecklistItem(entry, sourceItem, category.id);
         })
       };
     }),
@@ -245,10 +245,10 @@ export function buildChecklistSummary(state) {
   return buildMissingItemsReport(state);
 }
 
-function createChecklistItem(template, source = {}) {
+function createChecklistItem(template, source = {}, namespace = "") {
   const expected = template.expected ?? source.expected ?? 0;
   return {
-    id: template.id,
+    id: namespace ? `${namespace}__${template.id}` : template.id,
     label: template.label,
     expected,
     expectedText: template.expectedText || String(expected),
