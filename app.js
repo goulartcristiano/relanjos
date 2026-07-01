@@ -112,8 +112,8 @@ class AphReportGenerator extends HTMLElement {
 
         .topbar {
           display: grid;
-          grid-template-columns: auto 1fr auto;
-          gap: 18px;
+          grid-template-columns: auto minmax(0, 1fr);
+          gap: 14px;
           align-items: center;
           margin-bottom: 14px;
         }
@@ -385,16 +385,11 @@ class AphReportGenerator extends HTMLElement {
         }
 
         @media (max-width: 960px) {
-          .topbar,
           .grid,
           .fields,
           .choice-group,
           .check-grid {
             grid-template-columns: 1fr;
-          }
-
-          .topbar {
-            align-items: start;
           }
 
           .output {
@@ -411,6 +406,26 @@ class AphReportGenerator extends HTMLElement {
           .shell {
             width: min(100% - 18px, 1180px);
             padding-top: 16px;
+          }
+
+          .topbar {
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 10px;
+            align-items: center;
+          }
+
+          .brand-logo {
+            width: 72px;
+          }
+
+          h1 {
+            font-size: 1.2rem;
+            line-height: 1.08;
+          }
+
+          .subtitle {
+            margin-top: 4px;
+            font-size: 0.88rem;
           }
 
           form,
