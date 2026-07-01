@@ -1,25 +1,29 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
-import { AphStorage } from "./js/storage.js?v=20260701-1";
+import { AphStorage } from "./js/storage.js?v=20260701-3";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260629-7";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-3";
+import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-3";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-3";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
     this.storage = new AphStorage();
-    this.state = this.getInitialState();
+    this.reportState = this.getInitialReportState();
+    this.checklistState = createInitialChecklistState();
+    this.activeView = "report";
   }
 
   connectedCallback() {
     this.loadState();
     this.render();
-    this.bindEvents();
+    this.bindAllEvents();
     this.updateConditionalFields();
   }
 
-  getInitialState() {
+  getInitialReportState() {
     return {
       occurrenceType: "Trauma",
       otherOccurrenceType: "",
@@ -71,13 +75,21 @@ class AphReportGenerator extends HTMLElement {
   }
 
   loadState() {
-    this.state = this.storage.loadForm(this.getInitialState());
+    this.reportState = this.storage.loadForm(this.getInitialReportState());
+    this.checklistState = this.storage.loadChecklist(this.checklistState);
   }
 
   saveState() {
     const data = this.collectFormData();
-    this.state = { ...this.state, ...data };
-    this.storage.saveForm(this.state);
+    this.reportState = { ...this.reportState, ...data };
+    this.storage.saveForm(this.reportState);
+  }
+
+  saveChecklistState() {
+    const form = this.shadowRoot.querySelector("[data-checklist-form]");
+    if (!form) return;
+    this.checklistState = syncChecklistFromForm(this.checklistState, new FormData(form));
+    this.storage.saveChecklist(this.checklistState);
   }
 
   render() {
@@ -112,7 +124,7 @@ class AphReportGenerator extends HTMLElement {
 
         .topbar {
           display: grid;
-          grid-template-columns: auto minmax(0, 1fr);
+          grid-template-columns: auto minmax(0, 1fr) auto;
           gap: 14px;
           align-items: center;
           margin-bottom: 14px;
@@ -120,7 +132,7 @@ class AphReportGenerator extends HTMLElement {
 
         .brand-logo {
           display: block;
-          width: clamp(86px, 12vw, 132px);
+          width: clamp(76px, 10vw, 132px);
           height: auto;
         }
 
@@ -136,6 +148,43 @@ class AphReportGenerator extends HTMLElement {
           margin: 8px 0 0;
           color: var(--muted);
           font-size: 1rem;
+        }
+
+        .top-actions {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+          flex-wrap: nowrap;
+        }
+
+        .view-button {
+          min-width: 0;
+        }
+
+        .view-button.active {
+          color: var(--white);
+          background: var(--brand);
+        }
+
+        .viewport {
+          overflow: hidden;
+        }
+
+        .panels {
+          display: flex;
+          width: 200%;
+          transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+          will-change: transform;
+        }
+
+        .panel {
+          width: 50%;
+          min-width: 50%;
+          padding: 0 1px;
+        }
+
+        .viewport[data-active-view="checklist"] .panels {
+          transform: translateX(-50%);
         }
 
         .grid {
@@ -380,6 +429,259 @@ class AphReportGenerator extends HTMLElement {
           resize: vertical;
         }
 
+        /* Checklist */
+        .panel--checklist {
+          background: transparent;
+          border: 0;
+          box-shadow: none;
+          padding: 0;
+          overflow-x: hidden;
+        }
+
+        .checklist-shell {
+          display: grid;
+          gap: 18px;
+          min-width: 0;
+          overflow-x: hidden;
+        }
+
+        .checklist-head {
+          padding: 14px 18px;
+          background: var(--soft);
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          box-shadow: var(--shadow);
+        }
+
+        .checklist-head h2 {
+          margin: 0;
+        }
+
+        .checklist-head p {
+          margin: 4px 0 0;
+          color: var(--muted);
+          font-size: 0.95rem;
+        }
+
+        .checklist-form {
+          background: var(--soft);
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          box-shadow: var(--shadow);
+          overflow-x: hidden;
+        }
+
+        .checklist-tabs {
+          position: sticky;
+          top: 0;
+          z-index: 3;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 14px 18px;
+          border-bottom: 1px solid var(--line);
+          background: var(--soft);
+        }
+
+        .checklist-tab {
+          background: transparent;
+          border: 0;
+          border-radius: 8px;
+          padding: 12px 14px;
+          text-align: center;
+          font-weight: 700;
+          color: var(--muted);
+          cursor: pointer;
+        }
+
+        .checklist-tab:hover {
+          background: var(--soft-2);
+          color: var(--brand);
+        }
+
+        .checklist-tab.active {
+          background: var(--white);
+          color: var(--brand);
+          box-shadow: 0 2px 8px rgba(8, 42, 72, 0.05);
+        }
+
+        .checklist-stage {
+          min-width: 0;
+          overflow: hidden;
+          max-width: 100%;
+        }
+
+        .checklist-category-viewport {
+          min-width: 0;
+          overflow: hidden;
+          max-width: 100%;
+        }
+
+        .checklist-category-panels {
+          display: flex;
+          width: 100%;
+          transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+          transform: translateX(calc(-100% * var(--checklist-index, 0)));
+        }
+
+        .checklist-category-panel {
+          flex: 0 0 100%;
+          width: 100%;
+          min-width: 0;
+          padding: 18px;
+          overflow-x: hidden;
+          max-width: 100%;
+        }
+
+        .checklist-category-head {
+          margin-bottom: 18px;
+        }
+
+        .checklist-category-head h3 {
+          margin: 0;
+          font-size: 1.2rem;
+        }
+
+        .checklist-subtitle {
+          margin: 4px 0 0;
+          color: var(--muted);
+          font-size: 0.95rem;
+        }
+
+        .inventory-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          min-width: 0;
+        }
+
+        .inventory-card {
+          display: grid;
+          gap: 10px;
+          padding: 12px;
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          background: var(--white);
+          min-width: 0;
+          max-width: 100%;
+        }
+
+        .inventory-card-top {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          align-items: baseline;
+          min-width: 0;
+        }
+
+        .inventory-item {
+          font-weight: 700;
+          color: var(--ink);
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .inventory-expected {
+          font-size: 0.8rem;
+          color: var(--muted);
+          font-weight: 700;
+        }
+
+        .inventory-legend {
+          display: grid;
+          grid-template-columns: minmax(70px, 88px) minmax(78px, 96px) minmax(120px, 1fr);
+          gap: 12px;
+          color: var(--ink);
+          font-size: 0.86rem;
+          font-weight: 700;
+          justify-items: center;
+          min-width: 0;
+        }
+
+        .inventory-controls {
+          display: grid;
+          grid-template-columns: minmax(70px, 88px) minmax(78px, 96px) minmax(120px, 1fr);
+          gap: 12px;
+          align-items: center;
+          min-width: 0;
+          max-width: 100%;
+        }
+
+        .inventory-radio {
+          display: block;
+          min-width: 0;
+          position: relative;
+          cursor: pointer;
+        }
+
+        .inventory-radio input {
+          position: absolute;
+          opacity: 0;
+          pointer-events: none;
+        }
+
+        .inventory-radio span {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          min-height: 72px;
+          border: 4px solid #111;
+          border-radius: 18px;
+          background: var(--white);
+          font-size: 2rem;
+          font-weight: 900;
+          user-select: none;
+          color: var(--ink);
+        }
+
+        .inventory-radio span.is-active {
+          font-weight: 900;
+        }
+
+        .inventory-radio--has input:checked + span,
+        .inventory-radio--has span.is-active {
+          color: #18f000;
+        }
+
+        .inventory-radio--missing input:checked + span,
+        .inventory-radio--missing span.is-active {
+          color: #ff1d1d;
+        }
+
+        .inventory-count input {
+          min-height: 72px;
+          text-align: center;
+          font-size: 1.1rem;
+          border-width: 4px;
+          border-radius: 999px;
+          min-width: 0;
+        }
+
+        .inventory-count input[readonly] {
+          background: #f5f7fb;
+          color: var(--muted);
+        }
+
+        .inventory-missing {
+          display: none;
+        }
+
+        .report-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 14px;
+        }
+
+        .report-actions button {
+          flex: 1 1 180px;
+        }
+
+        .checklist-report-panel .report-editor {
+          min-height: 320px;
+        }
+
         [hidden] {
           display: none !important;
         }
@@ -399,6 +701,21 @@ class AphReportGenerator extends HTMLElement {
           .report-editor {
             min-height: 340px;
             max-height: none;
+          }
+
+          .inventory-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .inventory-card-top {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+
+          .inventory-legend,
+          .inventory-controls {
+            grid-template-columns: 72px 72px minmax(0, 1fr);
+            gap: 8px;
           }
         }
 
@@ -428,8 +745,25 @@ class AphReportGenerator extends HTMLElement {
             font-size: 0.88rem;
           }
 
+          .top-actions {
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+            width: 100%;
+          }
+
+          .top-actions button {
+            flex: 1 1 0;
+            width: auto;
+            min-width: 0;
+            padding: 8px 10px;
+            min-height: 40px;
+            font-size: 0.9rem;
+          }
+
           form,
-          .output {
+          .output,
+          .checklist-form,
+          .checklist-head {
             padding: 14px;
           }
 
@@ -446,14 +780,68 @@ class AphReportGenerator extends HTMLElement {
             align-items: stretch;
             flex-direction: column;
           }
+
+          .checklist-tabs {
+            padding: 12px 14px;
+          }
+
+          .checklist-tab {
+            flex: 1 1 140px;
+          }
+
+          .inventory-legend,
+          .inventory-controls {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 100%;
+          }
+
+          .inventory-legend {
+            display: none;
+          }
+
+          .inventory-count {
+            grid-column: 1 / -1;
+          }
+
+          .inventory-card-top {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+
+          .inventory-radio span,
+          .inventory-count input {
+            min-height: 58px;
+          }
+
+          .inventory-radio span {
+            border-radius: 14px;
+            font-size: 1.5rem;
+            border-width: 3px;
+          }
+
+          .inventory-count input {
+            border-width: 3px;
+            border-radius: 999px;
+          }
+
+          .report-actions button {
+            flex: 1 1 100%;
+          }
         }
       </style>
 
-      ${layoutTemplate(this.state)}
+      ${layoutTemplate(this.reportState, this.checklistState, this.activeView)}
     `;
   }
 
-  bindEvents() {
+  bindAllEvents() {
+    this.bindReportEvents();
+    this.bindViewEvents();
+    this.bindChecklistEvents();
+  }
+
+  bindReportEvents() {
     const form = this.shadowRoot.querySelector("form");
     if (!form) return;
 
@@ -485,23 +873,103 @@ class AphReportGenerator extends HTMLElement {
     });
 
     this.shadowRoot.querySelector("[data-output]")?.addEventListener("input", () => {
-      this.state.report = this.getReportText();
+      this.reportState.report = this.getReportText();
       this.storage.saveForm(this.collectFormData());
     });
 
     this.shadowRoot.querySelector("[data-clear]")?.addEventListener("click", () => this.clearForm());
   }
 
-  collectFormData() {
-    const form = this.shadowRoot.querySelector("form");
-    const formData = new FormData(form);
-    const data = this.getInitialState();
-    for (const key of Object.keys(data)) {
-      if (key !== "actions" && key !== "report") data[key] = formData.get(key) || "";
-    }
-    data.actions = formData.getAll("actions");
-    data.report = this.getReportText();
-    return data;
+  bindViewEvents() {
+    this.shadowRoot.querySelectorAll("[data-view-target]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        this.setActiveView(event.currentTarget.dataset.viewTarget);
+      });
+    });
+  }
+
+  bindChecklistEvents() {
+    const form = this.shadowRoot.querySelector("[data-checklist-form]");
+    if (!form) return;
+
+    form.addEventListener("change", (event) => {
+      const target = event.target;
+      if (target.closest('[data-checklist-output]')) return;
+      this.saveChecklistState();
+      this.renderChecklist();
+      this.setChecklistStatus("", "");
+    });
+
+    this.shadowRoot.querySelector("[data-checklist-output]")?.addEventListener("input", (event) => {
+      this.checklistState.report = event.currentTarget.value;
+      this.storage.saveChecklist(this.checklistState);
+    });
+
+    this.shadowRoot.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        this.setActiveChecklistCategory(event.currentTarget.dataset.checklistCategoryTarget);
+      });
+    });
+
+    this.shadowRoot.querySelector("[data-checklist-build]")?.addEventListener("click", () => {
+      this.saveChecklistState();
+      const report = buildMissingItemsReport(this.checklistState);
+      const output = this.shadowRoot.querySelector("[data-checklist-output]");
+      if (output) output.value = report;
+      this.checklistState.report = report;
+      this.storage.saveChecklist(this.checklistState);
+      this.setChecklistStatus("Relatório atualizado.", "ok");
+    });
+
+    this.shadowRoot.querySelector("[data-checklist-copy]")?.addEventListener("click", () => {
+      const output = this.shadowRoot.querySelector("[data-checklist-output]");
+      this.copyText(output?.value || "", "Relatório do checklist copiado.", "Nenhum relatório para copiar.");
+    });
+
+    this.shadowRoot.querySelector("[data-checklist-whatsapp]")?.addEventListener("click", () => {
+      const report = this.shadowRoot.querySelector("[data-checklist-output]")?.value || buildChecklistSummary(this.checklistState);
+      const phone = "5548992106013";
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(report)}`;
+      window.open(url, "_blank");
+    });
+
+    this.shadowRoot.querySelector("[data-checklist-reset]")?.addEventListener("click", () => {
+      if (!window.confirm("Limpar todos os dados do checklist?")) return;
+      this.checklistState = createInitialChecklistState();
+      this.storage.clearChecklist();
+      this.renderChecklist();
+      this.setChecklistStatus("Checklist limpo.", "ok");
+    });
+  }
+
+  setActiveView(view) {
+    if (!view || this.activeView === view) return;
+    this.activeView = view;
+    const shell = this.shadowRoot.querySelector("[data-shell]");
+    const viewport = this.shadowRoot.querySelector("[data-viewport]");
+    if (shell) shell.dataset.activeView = view;
+    if (viewport) viewport.dataset.activeView = view;
+    this.shadowRoot.querySelectorAll("[data-view-target]").forEach((button) => {
+      const active = button.dataset.viewTarget === view;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  setActiveChecklistCategory(categoryId) {
+    if (!categoryId) return;
+    this.checklistState.activeCategory = categoryId;
+    this.storage.saveChecklist(this.checklistState);
+    this.renderChecklist();
+  }
+
+  renderChecklist() {
+    const checklistRoot = this.shadowRoot.querySelector(".panel--checklist");
+    if (!checklistRoot) return;
+    const next = document.createElement("div");
+    next.innerHTML = checklistTemplate(this.checklistState);
+    checklistRoot.replaceWith(next.firstElementChild);
+    this.bindChecklistEvents();
   }
 
   updateConditionalFields() {
@@ -535,6 +1003,18 @@ class AphReportGenerator extends HTMLElement {
     if (node) node.hidden = !visible;
   }
 
+  collectFormData() {
+    const form = this.shadowRoot.querySelector("form");
+    const formData = new FormData(form);
+    const data = this.getInitialReportState();
+    for (const key of Object.keys(data)) {
+      if (key !== "actions" && key !== "report") data[key] = formData.get(key) || "";
+    }
+    data.actions = formData.getAll("actions");
+    data.report = this.getReportText();
+    return data;
+  }
+
   async generateReport() {
     this.saveState();
     const data = this.collectFormData();
@@ -560,7 +1040,7 @@ class AphReportGenerator extends HTMLElement {
   }
 
   saveGeneratedReport(report, data) {
-    this.state.report = report;
+    this.reportState.report = report;
     const output = this.shadowRoot.querySelector("[data-output]");
     if (output) output.value = report;
     this.storage.saveForm({ ...data, report });
@@ -600,16 +1080,23 @@ class AphReportGenerator extends HTMLElement {
 
   clearForm() {
     if (!window.confirm("Limpar todos os dados do formulário?")) return;
-    this.state = this.getInitialState();
+    this.reportState = this.getInitialReportState();
     this.storage.clearForm();
     this.render();
-    this.bindEvents();
+    this.bindAllEvents();
     this.updateConditionalFields();
     this.setStatus("Formulário limpo.", "ok");
   }
 
   setStatus(message, type = "") {
     const status = this.shadowRoot.querySelector("[data-status]");
+    if (!status) return;
+    status.textContent = message;
+    status.className = `status ${type}`.trim();
+  }
+
+  setChecklistStatus(message, type = "") {
+    const status = this.shadowRoot.querySelector("[data-checklist-status]");
     if (!status) return;
     status.textContent = message;
     status.className = `status ${type}`.trim();

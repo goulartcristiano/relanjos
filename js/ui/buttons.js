@@ -1,3 +1,26 @@
+export function viewButtonsTemplate(activeView = "report") {
+  return `
+    <div class="top-actions">
+      <button
+        type="button"
+        class="secondary view-button ${activeView === "report" ? "active" : ""}"
+        data-view-target="report"
+        aria-pressed="${activeView === "report"}"
+      >
+        Relatório
+      </button>
+      <button
+        type="button"
+        class="secondary view-button ${activeView === "checklist" ? "active" : ""}"
+        data-view-target="checklist"
+        aria-pressed="${activeView === "checklist"}"
+      >
+        Checklist
+      </button>
+    </div>
+  `;
+}
+
 export function formButtonsTemplate() {
   return `
     <div class="actions">
