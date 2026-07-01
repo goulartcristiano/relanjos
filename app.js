@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20260701-10";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-19";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-20";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -259,6 +259,25 @@ class AphReportGenerator extends HTMLElement {
           margin: 4px 0 0;
           color: var(--muted);
           font-size: 0.92rem;
+        }
+
+        .app-footer {
+          padding: 14px 0 0;
+          text-align: center;
+        }
+
+        .app-footer a {
+          color: var(--muted);
+          font-size: 0.82rem;
+          text-decoration: none;
+          opacity: 0.82;
+        }
+
+        .app-footer a:hover {
+          color: var(--brand);
+          opacity: 1;
+          text-decoration: underline;
+          text-underline-offset: 2px;
         }
 
         form,
@@ -940,6 +959,14 @@ class AphReportGenerator extends HTMLElement {
 
           .report-head {
             margin-bottom: 12px;
+          }
+
+          .app-footer {
+            padding-top: 10px;
+          }
+
+          .app-footer a {
+            font-size: 0.8rem;
           }
 
           .actions {

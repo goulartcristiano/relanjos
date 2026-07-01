@@ -25,6 +25,11 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
           ${checklistTemplate(almoxChecklistState, { kind: "almox", title: "Checklist Almoxarifado", subtitle: "Confira os itens e registre a validade mais próxima.", detailLabel: "Validade mais próxima", detailButtonLabel: "Add validade", detailInputType: "date" })}
         </div>
       </div>
+      <footer class="app-footer">
+        <a href="https://link.mercadopago.com.br/cristianogoulart" target="_blank" rel="noopener noreferrer">
+          Gostou? Pague um cafe
+        </a>
+      </footer>
       <button
         type="button"
         class="checklist-top-fab"
