@@ -1,4 +1,4 @@
-import { formTemplate } from "./form.js?v=20260629-7";
+import { formTemplate } from "./form.js?v=20260701-14";
 import { headerTemplate } from "./header.js?v=20260701-4";
 import { outputTemplate } from "./output.js?v=20260629-7";
 import { checklistTemplate } from "./checklist.js?v=20260701-13";
@@ -10,6 +10,12 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
       <div class="viewport" data-viewport data-active-view="${activeView}">
         <div class="panels">
           <section class="panel panel--report">
+            <div class="report-head">
+              <div>
+                <h2>Relatório APH</h2>
+                <p>Preencha os dados abaixo e gere o relatório para o Grupo Informações - Porto de Imbituba</p>
+              </div>
+            </div>
             <div class="grid">
               ${formTemplate(reportState)}
               ${outputTemplate(reportState)}

@@ -1,8 +1,8 @@
-import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
-import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
+import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
+import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20260701-10";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-13";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-16";
 import {
   createInitialChecklistState,
   syncChecklistFromForm,
@@ -209,6 +209,7 @@ class AphReportGenerator extends HTMLElement {
           background: var(--brand-2);
         }
 
+        .shell[data-active-view="report"] .checklist-top-fab,
         .shell[data-active-view="vtr"] .checklist-top-fab,
         .shell[data-active-view="almox"] .checklist-top-fab {
           display: flex;
@@ -240,6 +241,23 @@ class AphReportGenerator extends HTMLElement {
           grid-template-columns: minmax(0, 1.06fr) minmax(330px, 0.72fr);
           gap: 18px;
           align-items: start;
+        }
+
+        .report-head {
+          margin-bottom: 14px;
+        }
+
+        .report-head h2 {
+          margin: 0;
+          font-size: 1.15rem;
+          line-height: 1.2;
+          color: var(--ink);
+        }
+
+        .report-head p {
+          margin: 4px 0 0;
+          color: var(--muted);
+          font-size: 0.92rem;
         }
 
         form,
@@ -791,6 +809,34 @@ class AphReportGenerator extends HTMLElement {
           pointer-events: none;
         }
 
+        .date-shell {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 8px;
+          align-items: end;
+        }
+
+        .date-button {
+          width: 46px;
+          min-width: 46px;
+          min-height: 46px;
+          padding: 0;
+          border-radius: 14px;
+          border: 2px solid var(--border);
+          background: #fff;
+          color: var(--brand);
+          font-size: 1rem;
+          cursor: pointer;
+        }
+
+        .date-native {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          pointer-events: none;
+        }
+
         .report-actions {
           display: flex;
           flex-wrap: wrap;
@@ -891,6 +937,10 @@ class AphReportGenerator extends HTMLElement {
             padding: 14px;
           }
 
+          .report-head {
+            margin-bottom: 12px;
+          }
+
           .actions {
             margin: 8px -14px -14px;
             padding: 12px 14px;
@@ -959,6 +1009,12 @@ class AphReportGenerator extends HTMLElement {
             min-height: 42px;
           }
 
+          .date-button {
+            width: 42px;
+            min-width: 42px;
+            min-height: 42px;
+          }
+
           .report-actions button {
             flex: 1 1 100%;
           }
@@ -998,6 +1054,41 @@ class AphReportGenerator extends HTMLElement {
     form.addEventListener("change", () => {
       this.saveState();
       this.updateConditionalFields();
+    });
+
+    form.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target.matches("[data-date-visible]")) {
+        const masked = this.applyBrazilDateMask(target.value);
+        if (masked !== target.value) {
+          target.value = masked;
+        }
+        const shell = target.closest(".date-shell");
+        const picker = shell?.querySelector("[data-date-picker]");
+        if (picker) picker.value = this.toDateInputValue(target.value);
+      }
+    });
+
+    form.querySelectorAll("[data-date-picker]").forEach((picker) => {
+      picker.addEventListener("change", (event) => {
+        const shell = event.currentTarget.closest(".date-shell");
+        const visible = shell?.querySelector("[data-date-visible]");
+        if (!visible) return;
+        visible.value = this.toBrazilDateDisplay(event.currentTarget.value);
+      });
+    });
+
+    form.querySelectorAll("[data-date-open]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const targetId = event.currentTarget.dataset.target;
+        const picker = form.querySelector(`#${CSS.escape(targetId)}`);
+        if (!picker) return;
+        if (typeof picker.showPicker === "function") {
+          picker.showPicker();
+          return;
+        }
+        picker.click();
+      });
     });
 
     form.addEventListener("submit", (event) => {

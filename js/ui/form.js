@@ -1,11 +1,12 @@
-import { getRegistryLabel } from "../report-utils.js?v=20260629-7";
+import { getRegistryLabel } from "../report-utils.js?v=20260701-14";
 import {
   checkboxField,
+  dateField,
   inputField,
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260629-7";
+} from "./fields.js?v=20260701-14";
 import { formButtonsTemplate } from "./buttons.js?v=20260629-7";
 import { escapeAttr } from "./html.js?v=20260629-7";
 
@@ -48,7 +49,7 @@ export function formTemplate(state) {
           ${inputField(state, "Informe o tipo de ocorrência", "otherOccurrenceType")}
         </div>
         <div class="fields">
-          ${inputField(state, "Data", "date", "date")}
+          ${dateField(state, "Data", "date")}
           ${inputField(state, "Horário do acionamento", "dispatchTime", "time")}
         </div>
       </section>
@@ -71,7 +72,7 @@ export function formTemplate(state) {
           ${inputField(state, "Nome", "victimName")}
           ${selectField(state, "Sexo", "sex", ["Masculino", "Feminino", "Não informado"])}
           ${inputField(state, "Idade", "age")}
-          ${inputField(state, "Data de nascimento", "birthDate", "date")}
+          ${dateField(state, "Data de nascimento", "birthDate")}
           ${inputField(state, "Função/profissão", "role")}
           ${inputField(state, "Empresa da vítima", "victimCompany")}
           ${selectField(state, "Equipamento envolvido", "equipmentInvolved", ["Não", "Sim"])}

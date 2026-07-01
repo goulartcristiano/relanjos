@@ -1,7 +1,12 @@
 export function formatDate(value) {
   if (!value) return "";
-  const [year, month, day] = value.split("-");
-  if (!year || !month || !day) return value;
+  const text = String(value).trim();
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const br = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (br) return text;
+  const [year, month, day] = text.split("-");
+  if (!year || !month || !day) return text;
   return `${day}/${month}/${year}`;
 }
 

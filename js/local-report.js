@@ -6,7 +6,7 @@ import {
   getReportLocation,
   getVictimSituation,
   stripConformeRelatoPrefix
-} from "./report-utils.js?v=20260629-7";
+} from "./report-utils.js?v=20260701-14";
 
 export function buildLocalReport(data) {
   const lines = [
