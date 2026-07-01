@@ -1,4 +1,5 @@
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
+import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20260701-1";
 
 export function inputField(state, label, name, type = "text", extraClass = "") {
   return `
@@ -78,23 +79,4 @@ export function checkboxField(state, label) {
       <span>${label}</span>
     </label>
   `;
-}
-
-function toDateInputValue(value) {
-  const text = String(value || "").trim();
-  if (!text) return "";
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-  const parts = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (parts) return `${parts[3]}-${parts[2]}-${parts[1]}`;
-  return "";
-}
-
-function toBrazilDateDisplay(value) {
-  const text = String(value || "").trim();
-  if (!text) return "";
-
-  const parts = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (parts) return `${parts[3]}/${parts[2]}/${parts[1]}`;
-  return text;
 }

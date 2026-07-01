@@ -1,4 +1,5 @@
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
+import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20260701-1";
 
 export function checklistTemplate(state, profile = {}) {
   const categories = state.categories || [];
@@ -36,7 +37,7 @@ export function checklistTemplate(state, profile = {}) {
                 style="--checklist-count: ${totalPanels || 1}; --checklist-index: ${activeIndex};"
               >
                 ${categories.map((category) => renderCategoryPanel(category, { detailLabel, detailButtonLabel, detailInputType: profile.detailInputType })).join("")}
-                ${renderReportPanel(state, profile)}
+                ${renderReportPanel(state)}
               </div>
             </div>
           </div>
@@ -85,7 +86,7 @@ function renderCategoryPanel(category, profile = {}) {
   `;
 }
 
-function renderReportPanel(state, profile = {}) {
+function renderReportPanel(state) {
   return `
     <section class="checklist-category-panel checklist-report-panel" data-checklist-category="report" aria-label="Relatório do checklist">
       <div class="checklist-category-head">
@@ -229,36 +230,4 @@ function toNumber(value) {
 
 function padQty(value) {
   return String(value).padStart(2, "0");
-}
-
-function toDateInputValue(value) {
-  const text = String(value || "").trim();
-  if (!text) return "";
-
-  const isoMatch = text.match(/^\d{4}-\d{2}-\d{2}$/);
-  if (isoMatch) return text;
-
-  const parts = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (parts) {
-    return `${parts[3]}-${parts[2]}-${parts[1]}`;
-  }
-
-  return "";
-}
-
-function toBrazilDateDisplay(value) {
-  const text = String(value || "").trim();
-  if (!text) return "";
-
-  const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (isoMatch) {
-    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-  }
-
-  const brMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (brMatch) {
-    return text;
-  }
-
-  return text;
 }

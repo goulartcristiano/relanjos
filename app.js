@@ -2,7 +2,8 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20260701-10";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-16";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-19";
+import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
   syncChecklistFromForm,
@@ -12,7 +13,7 @@ import {
   ALMOX_CHECKLIST_CATEGORIES,
   CHECKLIST_PROFILES
 } from "./js/ui/checklist-data.js?v=20260701-10";
-import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-13";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-15";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -1059,13 +1060,13 @@ class AphReportGenerator extends HTMLElement {
     form.addEventListener("input", (event) => {
       const target = event.target;
       if (target.matches("[data-date-visible]")) {
-        const masked = this.applyBrazilDateMask(target.value);
+        const masked = applyBrazilDateMask(target.value);
         if (masked !== target.value) {
           target.value = masked;
         }
         const shell = target.closest(".date-shell");
         const picker = shell?.querySelector("[data-date-picker]");
-        if (picker) picker.value = this.toDateInputValue(target.value);
+        if (picker) picker.value = toDateInputValue(target.value);
       }
     });
 
@@ -1074,7 +1075,7 @@ class AphReportGenerator extends HTMLElement {
         const shell = event.currentTarget.closest(".date-shell");
         const visible = shell?.querySelector("[data-date-visible]");
         if (!visible) return;
-        visible.value = this.toBrazilDateDisplay(event.currentTarget.value);
+        visible.value = toBrazilDateDisplay(event.currentTarget.value);
       });
     });
 
@@ -1150,7 +1151,7 @@ class AphReportGenerator extends HTMLElement {
       const target = event.target;
       if (target.matches("[data-checklist-observation]")) {
         if (target.closest(".inventory-date-shell")) {
-          const masked = this.applyBrazilDateMask(target.value);
+          const masked = applyBrazilDateMask(target.value);
           if (masked !== target.value) {
             target.value = masked;
           }
@@ -1159,7 +1160,7 @@ class AphReportGenerator extends HTMLElement {
         const shell = target.closest(".inventory-date-shell");
         const picker = shell?.querySelector("[data-checklist-observation-picker]");
         if (picker) {
-          picker.value = this.toDateInputValue(target.value);
+          picker.value = toDateInputValue(target.value);
         }
       }
     });
@@ -1169,7 +1170,7 @@ class AphReportGenerator extends HTMLElement {
         const shell = event.currentTarget.closest(".inventory-date-shell");
         const visible = shell?.querySelector("[data-checklist-observation]");
         if (!visible) return;
-        const brValue = this.toBrazilDateDisplay(event.currentTarget.value);
+        const brValue = toBrazilDateDisplay(event.currentTarget.value);
         visible.value = brValue;
         this.updateChecklistObservation(kind, visible.name, brValue);
       });
@@ -1447,54 +1448,6 @@ class AphReportGenerator extends HTMLElement {
 
   async copyReport() {
     this.copyText(this.getReportText(), "Relatório copiado.", "Nenhum relatório para copiar.");
-  }
-
-  toBrazilDateDisplay(value) {
-    const text = String(value || "").trim();
-    if (!text) return "";
-
-    const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (isoMatch) {
-      return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-    }
-
-    const brMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (brMatch) {
-      return text;
-    }
-
-    return text;
-  }
-
-  toDateInputValue(value) {
-    const text = String(value || "").trim();
-    if (!text) return "";
-
-    const isoMatch = text.match(/^\d{4}-\d{2}-\d{2}$/);
-    if (isoMatch) return text;
-
-    const parts = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (parts) {
-      return `${parts[3]}-${parts[2]}-${parts[1]}`;
-    }
-
-    return "";
-  }
-
-  applyBrazilDateMask(value) {
-    const digits = String(value || "").replace(/\D/g, "").slice(0, 8);
-    if (!digits) return "";
-
-    const parts = [];
-    if (digits.length <= 2) {
-      parts.push(digits);
-    } else if (digits.length <= 4) {
-      parts.push(digits.slice(0, 2), digits.slice(2));
-    } else {
-      parts.push(digits.slice(0, 2), digits.slice(2, 4), digits.slice(4));
-    }
-
-    return parts.filter(Boolean).join("/");
   }
 
   clearForm() {

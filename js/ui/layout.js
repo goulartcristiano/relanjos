@@ -1,7 +1,7 @@
-import { formTemplate } from "./form.js?v=20260701-14";
+import { formTemplate } from "./form.js?v=20260701-16";
 import { headerTemplate } from "./header.js?v=20260701-4";
 import { outputTemplate } from "./output.js?v=20260629-7";
-import { checklistTemplate } from "./checklist.js?v=20260701-13";
+import { checklistTemplate } from "./checklist.js?v=20260701-15";
 
 export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistState, activeView = "report") {
   return `
