@@ -18,6 +18,13 @@ export function layoutTemplate(reportState, checklistState, activeView = "report
           ${checklistTemplate(checklistState)}
         </div>
       </div>
+      <button
+        type="button"
+        class="checklist-top-fab"
+        data-checklist-top
+        aria-label="Voltar ao topo"
+        title="Voltar ao topo"
+      >↑</button>
     </main>
   `;
 }

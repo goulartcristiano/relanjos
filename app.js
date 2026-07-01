@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
 import { AphStorage } from "./js/storage.js?v=20260701-4";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-3";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-4";
 import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-4";
 import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-4";
 
@@ -168,6 +168,34 @@ class AphReportGenerator extends HTMLElement {
 
         .viewport {
           overflow: hidden;
+        }
+
+        .checklist-top-fab {
+          position: fixed;
+          right: 18px;
+          bottom: 18px;
+          z-index: 20;
+          width: 48px;
+          height: 48px;
+          border: 0;
+          border-radius: 999px;
+          display: none;
+          align-items: center;
+          justify-content: center;
+          background: var(--brand);
+          color: var(--white);
+          font-size: 1.25rem;
+          font-weight: 900;
+          box-shadow: 0 14px 30px rgba(13, 94, 156, 0.24);
+          cursor: pointer;
+        }
+
+        .checklist-top-fab:hover {
+          background: var(--brand-2);
+        }
+
+        .shell[data-active-view="checklist"] .checklist-top-fab {
+          display: flex;
         }
 
         .panels {
@@ -828,6 +856,14 @@ class AphReportGenerator extends HTMLElement {
           .report-actions button {
             flex: 1 1 100%;
           }
+
+          .checklist-top-fab {
+            right: 14px;
+            bottom: 14px;
+            width: 44px;
+            height: 44px;
+            font-size: 1.1rem;
+          }
         }
       </style>
 
@@ -838,6 +874,7 @@ class AphReportGenerator extends HTMLElement {
   bindAllEvents() {
     this.bindReportEvents();
     this.bindViewEvents();
+    this.bindTopButtonEvents();
     this.bindChecklistEvents();
   }
 
@@ -885,6 +922,12 @@ class AphReportGenerator extends HTMLElement {
       button.addEventListener("click", (event) => {
         this.setActiveView(event.currentTarget.dataset.viewTarget);
       });
+    });
+  }
+
+  bindTopButtonEvents() {
+    this.shadowRoot.querySelector("[data-checklist-top]")?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
 
