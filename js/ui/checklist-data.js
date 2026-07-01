@@ -200,7 +200,7 @@ export function syncChecklistFromForm(state, formData) {
 }
 
 export function buildMissingItemsReport(state) {
-  const lines = ["*Checklist APH - Almoxarifado*", ""];
+  const lines = ["*Checklist APH - VTR*", ""];
   const relevantByCategory = [];
 
   for (const category of state.categories || []) {
@@ -226,7 +226,7 @@ export function buildMissingItemsReport(state) {
   }
 
   if (!relevantByCategory.length) {
-    return ["*Checklist APH - Almoxarifado*", "", "Nenhum item faltante ou observação registrada no checklist."].join("\n");
+    return ["*Checklist APH - VTR*", "", "Nenhum item faltante ou observação registrada no checklist."].join("\n");
   }
 
   lines.push("Itens faltantes identificados:");

@@ -15,7 +15,7 @@ export function viewButtonsTemplate(activeView = "report") {
         data-view-target="checklist"
         aria-pressed="${activeView === "checklist"}"
       >
-        Checklist
+        Checklist VTR
       </button>
     </div>
   `;
