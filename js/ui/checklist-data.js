@@ -172,6 +172,7 @@ export function syncChecklistFromForm(state, formData) {
     items: category.items.map((entry) => {
       const status = formData.get(`status_${entry.id}`) || "";
       let found = formData.get(`found_${entry.id}`) || String(entry.expected);
+      const observation = normalizeObservation(formData.get(`observation_${entry.id}`) || entry.observation || "");
 
       if (status === "missing") {
         found = "0";
@@ -188,6 +189,7 @@ export function syncChecklistFromForm(state, formData) {
       return {
         ...entry,
         found,
+        observation,
         status,
         ok: status === "has",
         missing: status === "missing"
@@ -199,41 +201,50 @@ export function syncChecklistFromForm(state, formData) {
 
 export function buildMissingItemsReport(state) {
   const lines = ["*Checklist APH - Almoxarifado*", ""];
-  const missingByCategory = [];
+  const relevantByCategory = [];
 
   for (const category of state.categories || []) {
-    const missing = category.items
+    const relevant = category.items
       .map((entry) => {
         const found = toNumber(entry.found);
         const reportThreshold = entry.reportThreshold ?? entry.expected;
         const missingQty = Math.max(reportThreshold - found, 0);
-        if (found >= reportThreshold || missingQty <= 0) return null;
+        const observation = normalizeObservation(entry.observation || "");
+        if (missingQty <= 0 && !observation) return null;
         return {
           label: entry.label,
           found,
           missingQty,
-          unitLabel: entry.unitLabel || ""
+          reportThreshold,
+          unitLabel: entry.unitLabel || "",
+          observation
         };
       })
       .filter(Boolean);
 
-    if (missing.length) missingByCategory.push({ label: category.label, items: missing });
+    if (relevant.length) relevantByCategory.push({ label: category.label, items: relevant });
   }
 
-  if (!missingByCategory.length) {
-    return ["*Checklist APH - Almoxarifado*", "", "Nenhum item faltante identificado no checklist."].join("\n");
+  if (!relevantByCategory.length) {
+    return ["*Checklist APH - Almoxarifado*", "", "Nenhum item faltante ou observação registrada no checklist."].join("\n");
   }
 
   lines.push("Itens faltantes identificados:");
   lines.push("");
-  for (const category of missingByCategory) {
+  for (const category of relevantByCategory) {
     lines.push(`*${category.label}*`);
     for (const item of category.items) {
-      const foundQty = toNumber(item.found);
-      const phrase = foundQty > 0
-        ? `Temos apenas ${foundQty}${item.unitLabel ? ` ${item.unitLabel}` : ""}`
-        : "Não temos";
-      lines.push(`- ${item.label}: ${phrase}`);
+      if (item.missingQty > 0) {
+        const phrase = toNumber(item.found) > 0
+          ? `Temos apenas ${toNumber(item.found)}${item.unitLabel ? ` ${item.unitLabel}` : ""}`
+          : "Não temos";
+        lines.push(`- ${item.label}: ${phrase}`);
+      } else {
+        lines.push(`- ${item.label}:`);
+      }
+      if (item.observation) {
+        lines.push(`--Observação: ${item.observation}`);
+      }
     }
     lines.push("");
   }
@@ -255,6 +266,7 @@ function createChecklistItem(template, source = {}, namespace = "") {
     reportThreshold: template.reportThreshold ?? source.reportThreshold ?? expected,
     unitLabel: template.unitLabel || source.unitLabel || "",
     found: String(source.found ?? expected),
+    observation: normalizeObservation(source.observation || ""),
     status: source.status || "",
     ok: Boolean(source.ok),
     missing: Boolean(source.missing)
@@ -268,4 +280,8 @@ function toNumber(value) {
 
 function padQty(value) {
   return String(value).padStart(2, "0");
+}
+
+function normalizeObservation(value) {
+  return String(value || "").trim().replace(/\s+/g, " ");
 }

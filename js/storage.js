@@ -1,4 +1,4 @@
-import { normalizeChecklistState } from "./ui/checklist-data.js?v=20260701-4";
+import { normalizeChecklistState } from "./ui/checklist-data.js?v=20260701-8";
 
 export class AphStorage {
   constructor(formKey = "aph-report-form-v1", checklistKey = "aph-checklist-v1") {

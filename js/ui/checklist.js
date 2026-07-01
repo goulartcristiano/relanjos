@@ -106,6 +106,9 @@ function renderItemCard(entry) {
   const hasChecked = entry.status === "has";
   const missingChecked = entry.status === "missing";
   const currentValue = entry.status === "missing" ? "0" : (entry.found || String(entry.expected));
+  const observation = entry.observation || "";
+  const observationId = `observation_${entry.id}`;
+  const observationHidden = !observation;
   const hasSymbol = hasChecked ? "V" : "";
   const missingSymbol = missingChecked ? "X" : "";
   const hasStyle = hasChecked ? 'style="color:#18f000;"' : "";
@@ -149,6 +152,29 @@ function renderItemCard(entry) {
       </div>
 
       <div class="inventory-missing" data-missing-for="${escapeAttr(entry.id)}">${missing > 0 ? padQty(missing) : "00"}</div>
+
+      <div class="inventory-observation-wrap">
+        <button
+          type="button"
+          class="inventory-observation-toggle"
+          data-checklist-observation-toggle
+          data-target="${escapeAttr(observationId)}"
+          aria-expanded="${!observationHidden}"
+        >
+          ${observationHidden ? "Add observação" : "Remover observação"}
+        </button>
+        <div class="inventory-observation-field" ${observationHidden ? "hidden" : ""}>
+          <label class="inventory-observation-label" for="${escapeAttr(observationId)}">Observação</label>
+          <textarea
+            id="${escapeAttr(observationId)}"
+            name="observation_${escapeAttr(entry.id)}"
+            class="inventory-observation"
+            data-checklist-observation
+            rows="2"
+            placeholder="Digite a observação"
+          >${escapeHtml(observation)}</textarea>
+        </div>
+      </div>
     </article>
   `;
 }

@@ -1,7 +1,7 @@
 import { formTemplate } from "./form.js?v=20260629-7";
 import { headerTemplate } from "./header.js?v=20260629-7";
 import { outputTemplate } from "./output.js?v=20260629-7";
-import { checklistTemplate } from "./checklist.js?v=20260701-4";
+import { checklistTemplate } from "./checklist.js?v=20260701-8";
 
 export function layoutTemplate(reportState, checklistState, activeView = "report") {
   return `

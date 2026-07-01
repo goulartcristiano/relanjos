@@ -1,10 +1,10 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
-import { AphStorage } from "./js/storage.js?v=20260701-4";
+import { AphStorage } from "./js/storage.js?v=20260701-8";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-4";
-import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-4";
-import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-4";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-8";
+import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-8";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-8";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -695,6 +695,49 @@ class AphReportGenerator extends HTMLElement {
           display: none;
         }
 
+        .inventory-observation-wrap {
+          display: grid;
+          gap: 8px;
+          min-width: 0;
+        }
+
+        .inventory-observation-toggle {
+          align-self: start;
+          width: auto;
+          min-height: 30px;
+          padding: 4px 10px;
+          border: 0;
+          border-radius: 999px;
+          background: var(--soft-2);
+          color: var(--brand);
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .inventory-observation-toggle:hover {
+          background: #ddeaf6;
+        }
+
+        .inventory-observation-field {
+          display: grid;
+          gap: 6px;
+          min-width: 0;
+        }
+
+        .inventory-observation-label {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: var(--muted);
+        }
+
+        .inventory-observation {
+          min-height: 74px;
+          resize: vertical;
+          font-size: 0.92rem;
+          line-height: 1.35;
+        }
+
         .report-actions {
           display: flex;
           flex-wrap: wrap;
@@ -853,6 +896,10 @@ class AphReportGenerator extends HTMLElement {
             border-radius: 999px;
           }
 
+          .inventory-observation {
+            min-height: 62px;
+          }
+
           .report-actions button {
             flex: 1 1 100%;
           }
@@ -943,6 +990,13 @@ class AphReportGenerator extends HTMLElement {
       this.setChecklistStatus("", "");
     });
 
+    form.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target.matches("[data-checklist-observation]")) {
+        this.updateChecklistObservation(target.name, target.value);
+      }
+    });
+
     this.shadowRoot.querySelector("[data-checklist-output]")?.addEventListener("input", (event) => {
       this.checklistState.report = event.currentTarget.value;
       this.storage.saveChecklist(this.checklistState);
@@ -951,6 +1005,29 @@ class AphReportGenerator extends HTMLElement {
     this.shadowRoot.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
       button.addEventListener("click", (event) => {
         this.setActiveChecklistCategory(event.currentTarget.dataset.checklistCategoryTarget);
+      });
+    });
+
+    this.shadowRoot.querySelectorAll("[data-checklist-observation-toggle]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const targetId = event.currentTarget.dataset.target;
+        const field = this.shadowRoot.getElementById(targetId);
+        const container = field?.closest(".inventory-observation-field");
+        if (!field || !container) return;
+        const willShow = container.hidden;
+        if (willShow) {
+          container.hidden = false;
+          event.currentTarget.textContent = "Remover observação";
+          event.currentTarget.setAttribute("aria-expanded", "true");
+          field.focus();
+          return;
+        }
+
+        field.value = "";
+        container.hidden = true;
+        event.currentTarget.textContent = "Add observação";
+        event.currentTarget.setAttribute("aria-expanded", "false");
+        this.updateChecklistObservation(field.name, "");
       });
     });
 
@@ -1004,6 +1081,22 @@ class AphReportGenerator extends HTMLElement {
     this.checklistState.activeCategory = categoryId;
     this.storage.saveChecklist(this.checklistState);
     this.renderChecklist();
+  }
+
+  updateChecklistObservation(fieldName, value) {
+    const match = /^observation_(.+)$/.exec(String(fieldName || ""));
+    if (!match) return;
+    const itemId = match[1];
+    const normalized = String(value || "").trim().replace(/\s+/g, " ");
+
+    for (const category of this.checklistState.categories || []) {
+      const item = category.items.find((entry) => entry.id === itemId);
+      if (!item) continue;
+      item.observation = normalized;
+      break;
+    }
+
+    this.storage.saveChecklist(this.checklistState);
   }
 
   renderChecklist() {
