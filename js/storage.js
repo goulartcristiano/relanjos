@@ -1,7 +1,6 @@
 export class AphStorage {
-  constructor(formKey = "aph-report-form-v1", apiKey = "aph-groq-api-key") {
+  constructor(formKey = "aph-report-form-v1") {
     this.formKey = formKey;
-    this.apiKey = apiKey;
   }
 
   loadForm(defaultState) {
@@ -20,17 +19,5 @@ export class AphStorage {
 
   clearForm() {
     localStorage.removeItem(this.formKey);
-  }
-
-  getApiKey() {
-    return localStorage.getItem(this.apiKey) || "";
-  }
-
-  saveApiKey(value) {
-    if (value.trim()) {
-      localStorage.setItem(this.apiKey, value.trim());
-    } else {
-      localStorage.removeItem(this.apiKey);
-    }
   }
 }

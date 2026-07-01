@@ -1,12 +1,3 @@
-export function apiButtonsTemplate() {
-  return `
-    <div class="top-actions">
-      <button class="secondary" type="button" data-api-key>Configurar API (opcional)</button>
-      <button class="secondary" type="button" data-show-api-help>Criar API Groq grátis</button>
-    </div>
-  `;
-}
-
 export function formButtonsTemplate() {
   return `
     <div class="actions">

@@ -1,7 +1,6 @@
-import { generateGroqReport, GROQ_API_KEY } from "./js/groq.js?v=20260629-8";
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
-import { getOccurrenceType, getRegistryLabel, formatTimelineTime, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
-import { AphStorage } from "./js/storage.js?v=20260629-7";
+import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
+import { AphStorage } from "./js/storage.js?v=20260701-1";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
 import { layoutTemplate } from "./js/ui/layout.js?v=20260629-7";
 
@@ -67,8 +66,7 @@ class AphReportGenerator extends HTMLElement {
       baseArrivalTime: "",
       driverRescuer: "",
       rescuer: "",
-      report: "",
-      reportMode: ""
+      report: ""
     };
   }
 
@@ -118,13 +116,6 @@ class AphReportGenerator extends HTMLElement {
           gap: 18px;
           align-items: center;
           margin-bottom: 14px;
-        }
-
-        .top-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          justify-content: flex-end;
         }
 
         .brand-logo {
@@ -296,19 +287,6 @@ class AphReportGenerator extends HTMLElement {
           cursor: pointer;
         }
 
-        a.button {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 46px;
-          padding: 10px 16px;
-          border-radius: 8px;
-          color: var(--brand);
-          background: #dceffc;
-          font-weight: 800;
-          text-decoration: none;
-        }
-
         button:hover {
           background: #094e83;
         }
@@ -320,35 +298,6 @@ class AphReportGenerator extends HTMLElement {
 
         button.secondary:hover {
           background: #c9e5f8;
-        }
-
-        a.button:hover {
-          background: #c9e5f8;
-        }
-
-        .instructions {
-          margin: 0 0 18px;
-          padding: 12px 14px;
-          border: 1px solid var(--line);
-          border-radius: 8px;
-          background: #f8fbfe;
-          color: var(--ink);
-        }
-
-        .instructions h2 {
-          margin: 0 0 8px;
-          font-size: 0.98rem;
-        }
-
-        .instructions ol {
-          margin: 0;
-          padding-left: 20px;
-          color: var(--muted);
-          line-height: 1.45;
-        }
-
-        .instructions .button {
-          margin-top: 12px;
         }
 
         button.ghost {
@@ -385,23 +334,6 @@ class AphReportGenerator extends HTMLElement {
           align-items: center;
           gap: 8px;
           min-width: 0;
-        }
-
-        .mode-badge {
-          display: inline-flex;
-          align-items: center;
-          min-height: 26px;
-          padding: 4px 8px;
-          border-radius: 6px;
-          background: #dceffc;
-          color: var(--brand);
-          font-size: 0.76rem;
-          font-weight: 800;
-        }
-
-        .mode-badge.ai {
-          background: #e3f5ec;
-          color: var(--ok);
         }
 
         .output h2 {
@@ -495,15 +427,6 @@ class AphReportGenerator extends HTMLElement {
             width: 100%;
           }
 
-          .top-actions {
-            width: 100%;
-          }
-
-          .top-actions a,
-          .top-actions button {
-            width: 100%;
-          }
-
           .output-head {
             align-items: stretch;
             flex-direction: column;
@@ -517,40 +440,41 @@ class AphReportGenerator extends HTMLElement {
 
   bindEvents() {
     const form = this.shadowRoot.querySelector("form");
+    if (!form) return;
+
     form.addEventListener("input", (event) => {
       event.target.removeAttribute("aria-invalid");
       this.saveState();
       this.updateConditionalFields();
     });
+
     form.addEventListener("change", () => {
       this.saveState();
       this.updateConditionalFields();
     });
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       this.generateReport();
     });
+
     this.shadowRoot.querySelectorAll("[data-copy]").forEach((button) => {
       button.addEventListener("click", () => this.copyReport());
     });
+
     this.shadowRoot.querySelectorAll('textarea[name="simpleDescription"]').forEach((field) => {
       field.addEventListener("input", (event) => {
         if (this.collectFormData().manualDescription !== "Sim") return;
         this.ensureDescriptionPrefix(event.target);
       });
     });
-    this.shadowRoot.querySelector("[data-output]").addEventListener("input", () => {
-      this.state.report = this.getReportText();
-      this.storage.saveForm({ ...this.collectFormData(), report: this.state.report, reportMode: this.state.reportMode });
-    });
-    this.shadowRoot.querySelector("[data-clear]").addEventListener("click", () => this.clearForm());
-    this.shadowRoot.querySelector("[data-api-key]").addEventListener("click", () => this.configureApiKey());
-    this.shadowRoot.querySelector("[data-show-api-help]").addEventListener("click", () => this.toggleApiHelp());
-  }
 
-  toggleApiHelp() {
-    const panel = this.shadowRoot.querySelector("[data-api-help]");
-    if (panel) panel.hidden = !panel.hidden;
+    this.shadowRoot.querySelector("[data-output]")?.addEventListener("input", () => {
+      this.state.report = this.getReportText();
+      this.storage.saveForm(this.collectFormData());
+    });
+
+    this.shadowRoot.querySelector("[data-clear]")?.addEventListener("click", () => this.clearForm());
   }
 
   collectFormData() {
@@ -558,11 +482,10 @@ class AphReportGenerator extends HTMLElement {
     const formData = new FormData(form);
     const data = this.getInitialState();
     for (const key of Object.keys(data)) {
-      if (key !== "actions" && key !== "report" && key !== "reportMode") data[key] = formData.get(key) || "";
+      if (key !== "actions" && key !== "report") data[key] = formData.get(key) || "";
     }
     data.actions = formData.getAll("actions");
     data.report = this.getReportText();
-    data.reportMode = this.state.reportMode;
     return data;
   }
 
@@ -588,7 +511,6 @@ class AphReportGenerator extends HTMLElement {
     const current = field.value || "";
     const normalized = ensureConformeRelatoPrefix(current);
     if (!normalized || current === normalized) return;
-
     field.value = normalized;
     field.setSelectionRange(normalized.length, normalized.length);
   }
@@ -610,37 +532,23 @@ class AphReportGenerator extends HTMLElement {
 
     const button = this.shadowRoot.querySelector("[data-generate]");
     this.setStatus("Gerando relatório...");
-    button.disabled = true;
+    if (button) button.disabled = true;
     try {
-      const apiKey = this.getApiKey();
-      if (!apiKey) {
-        const report = buildLocalReport(data);
-        this.saveGeneratedReport(report, data, "local");
-        this.setStatus("Relatório gerado sem IA.", "ok");
-        return;
-      }
-
-      const generatedReport = await generateGroqReport(apiKey, data);
-      const report = this.normalizeReport(generatedReport, data);
-      this.saveGeneratedReport(report, data, "ai");
+      const report = buildLocalReport(data);
+      this.saveGeneratedReport(report, data);
       this.setStatus("Relatório gerado.", "ok");
     } catch (error) {
       this.setStatus(error.message, "error");
     } finally {
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
   }
 
-  getApiKey() {
-    return GROQ_API_KEY || this.storage.getApiKey();
-  }
-
-  saveGeneratedReport(report, data, mode) {
+  saveGeneratedReport(report, data) {
     this.state.report = report;
-    this.state.reportMode = mode;
-    this.shadowRoot.querySelector("[data-output]").value = report;
-    this.storage.saveForm({ ...data, report, reportMode: mode });
-    this.updateReportMode(mode);
+    const output = this.shadowRoot.querySelector("[data-output]");
+    if (output) output.value = report;
+    this.storage.saveForm({ ...data, report });
   }
 
   clearValidationErrors() {
@@ -658,35 +566,21 @@ class AphReportGenerator extends HTMLElement {
     this.shadowRoot.querySelector(`[name="${errors[0].field}"]`)?.focus();
   }
 
-  updateReportMode(mode) {
-    const badge = this.shadowRoot.querySelector("[data-report-mode]");
-    if (!badge) return;
-    badge.hidden = !mode;
-    badge.textContent = mode === "ai" ? "Com IA" : "Template local";
-    badge.classList.toggle("ai", mode === "ai");
-  }
-
-  configureApiKey() {
-    const current = this.storage.getApiKey();
-    const apiKey = window.prompt("Chave da API Groq", current);
-    if (apiKey === null) return;
-    if (apiKey.trim()) {
-      this.storage.saveApiKey(apiKey);
-      this.setStatus("Chave da API salva neste navegador.", "ok");
-    } else {
-      this.storage.saveApiKey("");
-      this.setStatus("Chave da API removida.", "ok");
+  async copyText(text, successMessage, errorMessage) {
+    if (!text || !text.trim()) {
+      this.setStatus(errorMessage, "error");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this.setStatus(successMessage, "ok");
+    } catch {
+      this.setStatus("Falha ao copiar texto.", "error");
     }
   }
 
   async copyReport() {
-    const report = this.getReportText();
-    if (!report.trim()) {
-      this.setStatus("Nenhum relatório para copiar.", "error");
-      return;
-    }
-    await navigator.clipboard.writeText(report);
-    this.setStatus("Relatório copiado.", "ok");
+    this.copyText(this.getReportText(), "Relatório copiado.", "Nenhum relatório para copiar.");
   }
 
   clearForm() {
@@ -701,6 +595,7 @@ class AphReportGenerator extends HTMLElement {
 
   setStatus(message, type = "") {
     const status = this.shadowRoot.querySelector("[data-status]");
+    if (!status) return;
     status.textContent = message;
     status.className = `status ${type}`.trim();
   }
@@ -709,49 +604,6 @@ class AphReportGenerator extends HTMLElement {
     const output = this.shadowRoot.querySelector("[data-output]");
     return output?.value ?? output?.textContent ?? "";
   }
-
-  normalizeReport(report, data) {
-    if (!report) return "";
-    const occurrenceLine = `*Ocorrência*: ${getOccurrenceType(data)}`;
-    let normalizedReport = report.replace(/[ \t]+(\*J(?:09|10|11|12)-\*)/g, "\n$1");
-    normalizedReport = normalizedReport.replace(/\n{3,}/g, "\n\n");
-    if (data.manualDescription !== "Sim") {
-      normalizedReport = normalizedReport.replace(/\bConforme relato,?\s*/gi, "");
-    }
-    normalizedReport = this.ensureHospitalTimelineLines(normalizedReport, data);
-    normalizedReport = this.normalizeTeamLabels(normalizedReport);
-    if (/^\*Ocorrência\*:\s*.*$/m.test(report)) {
-      return normalizedReport.replace(/^\*Ocorrência\*:\s*.*$/m, occurrenceLine);
-    }
-    return `${occurrenceLine}\n\n${normalizedReport}`;
-  }
-
-  normalizeTeamLabels(report) {
-    return report
-      .replace(/^\*Cond\.\/Socorrista\*:\s*(.*)$/gm, "*Cond./Socorrista: * $1")
-      .replace(/^\*Socorrista\*:\s*(.*)$/gm, "*Socorrista:* $1");
-  }
-
-  ensureHospitalTimelineLines(report, data) {
-    const hasHospitalDeparture = /\*J09-\*\s*(?:\d{2}:\d{2}hs|\*{4})\s*Deslocamento ao Hospital/i.test(report);
-    const hasHospitalArrival = /\*J10-\*\s*(?:\d{2}:\d{2}hs|\*{4})\s*Chegada ao Hospital/i.test(report);
-    if (hasHospitalDeparture && hasHospitalArrival) return report;
-
-    const departureTime = data.destination === "hospital" ? formatTimelineTime(data.hospitalDepartureTime) : "****";
-    const arrivalTime = data.destination === "hospital" ? formatTimelineTime(data.hospitalArrivalTime) : "****";
-    const linesToInsert = [];
-    if (!hasHospitalDeparture) linesToInsert.push(`*J09-* ${departureTime} Deslocamento ao Hospital`);
-    if (!hasHospitalArrival) linesToInsert.push(`*J10-* ${arrivalTime} Chegada ao Hospital`);
-
-    const lines = report.split("\n");
-    const insertIndex = lines.findIndex((line) => /^\*J11-\*/.test(line.trim()));
-    if (insertIndex >= 0) {
-      lines.splice(insertIndex, 0, ...linesToInsert);
-      return lines.join("\n");
-    }
-    return `${report.trimEnd()}\n${linesToInsert.join("\n")}`;
-  }
-
 }
 
 customElements.define("aph-report-generator", AphReportGenerator);
