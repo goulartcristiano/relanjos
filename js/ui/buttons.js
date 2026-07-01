@@ -7,7 +7,7 @@ export function viewButtonsTemplate(activeView = "report") {
         data-view-target="report"
         aria-pressed="${activeView === "report"}"
       >
-        Relatório
+        Relatório APH
       </button>
       <button
         type="button"

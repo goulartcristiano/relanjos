@@ -1058,6 +1058,12 @@ class AphReportGenerator extends HTMLElement {
     form.addEventListener("input", (event) => {
       const target = event.target;
       if (target.matches("[data-checklist-observation]")) {
+        if (target.closest(".inventory-date-shell")) {
+          const masked = this.applyBrazilDateMask(target.value);
+          if (masked !== target.value) {
+            target.value = masked;
+          }
+        }
         this.updateChecklistObservation(kind, target.name, target.value);
         const shell = target.closest(".inventory-date-shell");
         const picker = shell?.querySelector("[data-checklist-observation-picker]");
@@ -1382,6 +1388,22 @@ class AphReportGenerator extends HTMLElement {
     }
 
     return "";
+  }
+
+  applyBrazilDateMask(value) {
+    const digits = String(value || "").replace(/\D/g, "").slice(0, 8);
+    if (!digits) return "";
+
+    const parts = [];
+    if (digits.length <= 2) {
+      parts.push(digits);
+    } else if (digits.length <= 4) {
+      parts.push(digits.slice(0, 2), digits.slice(2));
+    } else {
+      parts.push(digits.slice(0, 2), digits.slice(2, 4), digits.slice(4));
+    }
+
+    return parts.filter(Boolean).join("/");
   }
 
   clearForm() {
