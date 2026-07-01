@@ -1,10 +1,18 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260629-7";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260629-7";
-import { AphStorage } from "./js/storage.js?v=20260701-8";
+import { AphStorage } from "./js/storage.js?v=20260701-10";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-8";
-import { createInitialChecklistState, syncChecklistFromForm, buildChecklistSummary, buildMissingItemsReport } from "./js/ui/checklist-data.js?v=20260701-8";
-import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-8";
+import { layoutTemplate } from "./js/ui/layout.js?v=20260701-13";
+import {
+  createInitialChecklistState,
+  syncChecklistFromForm,
+  buildChecklistSummary,
+  buildMissingItemsReport,
+  CHECKLIST_CATEGORIES,
+  ALMOX_CHECKLIST_CATEGORIES,
+  CHECKLIST_PROFILES
+} from "./js/ui/checklist-data.js?v=20260701-10";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-13";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -12,7 +20,8 @@ class AphReportGenerator extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.storage = new AphStorage();
     this.reportState = this.getInitialReportState();
-    this.checklistState = createInitialChecklistState();
+    this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
+    this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
     this.activeView = "report";
   }
 
@@ -76,7 +85,8 @@ class AphReportGenerator extends HTMLElement {
 
   loadState() {
     this.reportState = this.storage.loadForm(this.getInitialReportState());
-    this.checklistState = this.storage.loadChecklist(this.checklistState);
+    this.vtrChecklistState = this.storage.loadChecklist(this.vtrChecklistState, CHECKLIST_CATEGORIES);
+    this.almoxChecklistState = this.storage.loadAlmoxChecklist(this.almoxChecklistState, ALMOX_CHECKLIST_CATEGORIES);
   }
 
   saveState() {
@@ -85,11 +95,16 @@ class AphReportGenerator extends HTMLElement {
     this.storage.saveForm(this.reportState);
   }
 
-  saveChecklistState() {
-    const form = this.shadowRoot.querySelector("[data-checklist-form]");
+  saveChecklistState(kind = "vtr") {
+    const form = this.shadowRoot.querySelector(`[data-checklist-form="${kind}"]`);
     if (!form) return;
-    this.checklistState = syncChecklistFromForm(this.checklistState, new FormData(form));
-    this.storage.saveChecklist(this.checklistState);
+    if (kind === "almox") {
+      this.almoxChecklistState = syncChecklistFromForm(this.almoxChecklistState, new FormData(form), ALMOX_CHECKLIST_CATEGORIES);
+      this.storage.saveAlmoxChecklist(this.almoxChecklistState);
+      return;
+    }
+    this.vtrChecklistState = syncChecklistFromForm(this.vtrChecklistState, new FormData(form), CHECKLIST_CATEGORIES);
+    this.storage.saveChecklist(this.vtrChecklistState);
   }
 
   render() {
@@ -194,25 +209,30 @@ class AphReportGenerator extends HTMLElement {
           background: var(--brand-2);
         }
 
-        .shell[data-active-view="checklist"] .checklist-top-fab {
+        .shell[data-active-view="vtr"] .checklist-top-fab,
+        .shell[data-active-view="almox"] .checklist-top-fab {
           display: flex;
         }
 
         .panels {
           display: flex;
-          width: 200%;
+          width: 300%;
           transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
           will-change: transform;
         }
 
         .panel {
-          width: 50%;
-          min-width: 50%;
+          width: 33.333333%;
+          min-width: 33.333333%;
           padding: 0 1px;
         }
 
-        .viewport[data-active-view="checklist"] .panels {
-          transform: translateX(-50%);
+        .viewport[data-active-view="vtr"] .panels {
+          transform: translateX(-33.333333%);
+        }
+
+        .viewport[data-active-view="almox"] .panels {
+          transform: translateX(-66.666667%);
         }
 
         .grid {
@@ -738,6 +758,39 @@ class AphReportGenerator extends HTMLElement {
           line-height: 1.35;
         }
 
+        .inventory-observation--date {
+          min-height: 56px;
+          resize: none;
+        }
+
+        .inventory-date-shell {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 8px;
+          align-items: end;
+        }
+
+        .inventory-date-button {
+          width: 46px;
+          min-width: 46px;
+          min-height: 46px;
+          padding: 0;
+          border-radius: 14px;
+          border: 2px solid var(--border);
+          background: #fff;
+          color: var(--brand);
+          font-size: 1rem;
+          cursor: pointer;
+        }
+
+        .inventory-observation-native {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          pointer-events: none;
+        }
+
         .report-actions {
           display: flex;
           flex-wrap: wrap;
@@ -900,6 +953,12 @@ class AphReportGenerator extends HTMLElement {
             min-height: 62px;
           }
 
+          .inventory-date-button {
+            width: 42px;
+            min-width: 42px;
+            min-height: 42px;
+          }
+
           .report-actions button {
             flex: 1 1 100%;
           }
@@ -914,7 +973,7 @@ class AphReportGenerator extends HTMLElement {
         }
       </style>
 
-      ${layoutTemplate(this.reportState, this.checklistState, this.activeView)}
+      ${layoutTemplate(this.reportState, this.vtrChecklistState, this.almoxChecklistState, this.activeView)}
     `;
   }
 
@@ -922,7 +981,8 @@ class AphReportGenerator extends HTMLElement {
     this.bindReportEvents();
     this.bindViewEvents();
     this.bindTopButtonEvents();
-    this.bindChecklistEvents();
+    this.bindChecklistEvents("vtr");
+    this.bindChecklistEvents("almox");
   }
 
   bindReportEvents() {
@@ -978,46 +1038,66 @@ class AphReportGenerator extends HTMLElement {
     });
   }
 
-  bindChecklistEvents() {
-    const form = this.shadowRoot.querySelector("[data-checklist-form]");
+  bindChecklistEvents(kind) {
+    const root = this.shadowRoot.querySelector(`[data-checklist-kind="${kind}"]`);
+    if (!root) return;
+    const form = root.querySelector(`[data-checklist-form="${kind}"]`);
     if (!form) return;
+    const { profile } = this.getChecklistContext(kind);
+    const addLabel = profile.detailButtonLabel || "Add observação";
+    const removeLabel = `Remover ${String(profile.detailLabel || "observação").toLowerCase()}`;
 
     form.addEventListener("change", (event) => {
       const target = event.target;
       if (target.closest('[data-checklist-output]')) return;
-      this.saveChecklistState();
-      this.renderChecklist();
-      this.setChecklistStatus("", "");
+      this.saveChecklistState(kind);
+      this.renderChecklist(kind);
+      this.setChecklistStatus(kind, "");
     });
 
     form.addEventListener("input", (event) => {
       const target = event.target;
       if (target.matches("[data-checklist-observation]")) {
-        this.updateChecklistObservation(target.name, target.value);
+        this.updateChecklistObservation(kind, target.name, target.value);
+        const shell = target.closest(".inventory-date-shell");
+        const picker = shell?.querySelector("[data-checklist-observation-picker]");
+        if (picker) {
+          picker.value = this.toDateInputValue(target.value);
+        }
       }
     });
 
-    this.shadowRoot.querySelector("[data-checklist-output]")?.addEventListener("input", (event) => {
-      this.checklistState.report = event.currentTarget.value;
-      this.storage.saveChecklist(this.checklistState);
-    });
-
-    this.shadowRoot.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        this.setActiveChecklistCategory(event.currentTarget.dataset.checklistCategoryTarget);
+    root.querySelectorAll("[data-checklist-observation-picker]").forEach((picker) => {
+      picker.addEventListener("change", (event) => {
+        const shell = event.currentTarget.closest(".inventory-date-shell");
+        const visible = shell?.querySelector("[data-checklist-observation]");
+        if (!visible) return;
+        const brValue = this.toBrazilDateDisplay(event.currentTarget.value);
+        visible.value = brValue;
+        this.updateChecklistObservation(kind, visible.name, brValue);
       });
     });
 
-    this.shadowRoot.querySelectorAll("[data-checklist-observation-toggle]").forEach((button) => {
+    root.querySelector("[data-checklist-output]")?.addEventListener("input", (event) => {
+      this.setChecklistReport(kind, event.currentTarget.value);
+    });
+
+    root.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        this.setActiveChecklistCategory(kind, event.currentTarget.dataset.checklistCategoryTarget);
+      });
+    });
+
+    root.querySelectorAll("[data-checklist-observation-toggle]").forEach((button) => {
       button.addEventListener("click", (event) => {
         const targetId = event.currentTarget.dataset.target;
-        const field = this.shadowRoot.getElementById(targetId);
+        const field = root.querySelector(`#${CSS.escape(targetId)}`);
         const container = field?.closest(".inventory-observation-field");
         if (!field || !container) return;
         const willShow = container.hidden;
         if (willShow) {
           container.hidden = false;
-          event.currentTarget.textContent = "Remover observação";
+          event.currentTarget.textContent = removeLabel;
           event.currentTarget.setAttribute("aria-expanded", "true");
           field.focus();
           return;
@@ -1025,40 +1105,59 @@ class AphReportGenerator extends HTMLElement {
 
         field.value = "";
         container.hidden = true;
-        event.currentTarget.textContent = "Add observação";
+        event.currentTarget.textContent = addLabel;
         event.currentTarget.setAttribute("aria-expanded", "false");
-        this.updateChecklistObservation(field.name, "");
+        this.updateChecklistObservation(kind, field.name, "");
       });
     });
 
-    this.shadowRoot.querySelector("[data-checklist-build]")?.addEventListener("click", () => {
-      this.saveChecklistState();
-      const report = buildMissingItemsReport(this.checklistState);
-      const output = this.shadowRoot.querySelector("[data-checklist-output]");
-      if (output) output.value = report;
-      this.checklistState.report = report;
-      this.storage.saveChecklist(this.checklistState);
-      this.setChecklistStatus("Relatório atualizado.", "ok");
+    root.querySelectorAll("[data-checklist-date-open]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const targetId = event.currentTarget.dataset.target;
+        const picker = root.querySelector(`#${CSS.escape(targetId)}`);
+        if (!picker) return;
+        if (typeof picker.showPicker === "function") {
+          picker.showPicker();
+          return;
+        }
+        picker.click();
+      });
     });
 
-    this.shadowRoot.querySelector("[data-checklist-copy]")?.addEventListener("click", () => {
-      const output = this.shadowRoot.querySelector("[data-checklist-output]");
+    root.querySelector("[data-checklist-build]")?.addEventListener("click", () => {
+      this.saveChecklistState(kind);
+      const { state, profile } = this.getChecklistContext(kind);
+      const report = buildMissingItemsReport(state, profile);
+      const output = root.querySelector("[data-checklist-output]");
+      if (output) output.value = report;
+      this.setChecklistReport(kind, report);
+      this.setChecklistStatus(kind, "Relatório atualizado.", "ok");
+    });
+
+    root.querySelector("[data-checklist-copy]")?.addEventListener("click", () => {
+      const output = root.querySelector("[data-checklist-output]");
       this.copyText(output?.value || "", "Relatório do checklist copiado.", "Nenhum relatório para copiar.");
     });
 
-    this.shadowRoot.querySelector("[data-checklist-whatsapp]")?.addEventListener("click", () => {
-      const report = this.shadowRoot.querySelector("[data-checklist-output]")?.value || buildChecklistSummary(this.checklistState);
+    root.querySelector("[data-checklist-whatsapp]")?.addEventListener("click", () => {
+      const { state, profile } = this.getChecklistContext(kind);
+      const report = root.querySelector("[data-checklist-output]")?.value || buildChecklistSummary(state, profile);
       const phone = "5548992106013";
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(report)}`;
       window.open(url, "_blank");
     });
 
-    this.shadowRoot.querySelector("[data-checklist-reset]")?.addEventListener("click", () => {
+    root.querySelector("[data-checklist-reset]")?.addEventListener("click", () => {
       if (!window.confirm("Limpar todos os dados do checklist?")) return;
-      this.checklistState = createInitialChecklistState();
-      this.storage.clearChecklist();
-      this.renderChecklist();
-      this.setChecklistStatus("Checklist limpo.", "ok");
+      if (kind === "almox") {
+        this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
+        this.storage.clearAlmoxChecklist();
+      } else {
+        this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
+        this.storage.clearChecklist();
+      }
+      this.renderChecklist(kind);
+      this.setChecklistStatus(kind, "Checklist limpo.", "ok");
     });
   }
 
@@ -1076,36 +1175,75 @@ class AphReportGenerator extends HTMLElement {
     });
   }
 
-  setActiveChecklistCategory(categoryId) {
+  setActiveChecklistCategory(kind, categoryId) {
     if (!categoryId) return;
-    this.checklistState.activeCategory = categoryId;
-    this.storage.saveChecklist(this.checklistState);
-    this.renderChecklist();
+    const { state } = this.getChecklistContext(kind);
+    state.activeCategory = categoryId;
+    this.saveChecklistState(kind);
+    this.renderChecklist(kind);
   }
 
-  updateChecklistObservation(fieldName, value) {
+  updateChecklistObservation(kind, fieldName, value) {
     const match = /^observation_(.+)$/.exec(String(fieldName || ""));
     if (!match) return;
     const itemId = match[1];
     const normalized = String(value || "").trim().replace(/\s+/g, " ");
 
-    for (const category of this.checklistState.categories || []) {
+    const { state, save } = this.getChecklistContext(kind);
+    for (const category of state.categories || []) {
       const item = category.items.find((entry) => entry.id === itemId);
       if (!item) continue;
       item.observation = normalized;
       break;
     }
 
-    this.storage.saveChecklist(this.checklistState);
+    save(state);
   }
 
-  renderChecklist() {
-    const checklistRoot = this.shadowRoot.querySelector(".panel--checklist");
+  setChecklistReport(kind, report) {
+    const { state, save } = this.getChecklistContext(kind);
+    state.report = report;
+    save(state);
+  }
+
+  setChecklistStatus(kind, message, type = "") {
+    const status = this.shadowRoot.querySelector(`.panel--checklist[data-checklist-kind="${kind}"] [data-checklist-status]`);
+    if (!status) return;
+    status.textContent = message;
+    status.className = `status ${type}`.trim();
+  }
+
+  getChecklistContext(kind) {
+    if (kind === "almox") {
+      return {
+        kind,
+        state: this.almoxChecklistState,
+        save: (state) => {
+          this.almoxChecklistState = state;
+          this.storage.saveAlmoxChecklist(state);
+        },
+        profile: { ...CHECKLIST_PROFILES.almox, kind }
+      };
+    }
+    return {
+      kind,
+      state: this.vtrChecklistState,
+      save: (state) => {
+        this.vtrChecklistState = state;
+        this.storage.saveChecklist(state);
+      },
+      profile: { ...CHECKLIST_PROFILES.vtr, kind }
+    };
+  }
+
+  renderChecklist(kind) {
+    const checklistRoot = this.shadowRoot.querySelector(`.panel--checklist[data-checklist-kind="${kind}"]`);
     if (!checklistRoot) return;
     const next = document.createElement("div");
-    next.innerHTML = checklistTemplate(this.checklistState);
+    const { state, profile } = this.getChecklistContext(kind);
+    next.innerHTML = checklistTemplate(state, profile);
     checklistRoot.replaceWith(next.firstElementChild);
-    this.bindChecklistEvents();
+    this.bindChecklistEvents(kind);
   }
 
   updateConditionalFields() {
@@ -1214,6 +1352,38 @@ class AphReportGenerator extends HTMLElement {
     this.copyText(this.getReportText(), "Relatório copiado.", "Nenhum relatório para copiar.");
   }
 
+  toBrazilDateDisplay(value) {
+    const text = String(value || "").trim();
+    if (!text) return "";
+
+    const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoMatch) {
+      return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    }
+
+    const brMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (brMatch) {
+      return text;
+    }
+
+    return text;
+  }
+
+  toDateInputValue(value) {
+    const text = String(value || "").trim();
+    if (!text) return "";
+
+    const isoMatch = text.match(/^\d{4}-\d{2}-\d{2}$/);
+    if (isoMatch) return text;
+
+    const parts = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (parts) {
+      return `${parts[3]}-${parts[2]}-${parts[1]}`;
+    }
+
+    return "";
+  }
+
   clearForm() {
     if (!window.confirm("Limpar todos os dados do formulário?")) return;
     this.reportState = this.getInitialReportState();
@@ -1226,13 +1396,6 @@ class AphReportGenerator extends HTMLElement {
 
   setStatus(message, type = "") {
     const status = this.shadowRoot.querySelector("[data-status]");
-    if (!status) return;
-    status.textContent = message;
-    status.className = `status ${type}`.trim();
-  }
-
-  setChecklistStatus(message, type = "") {
-    const status = this.shadowRoot.querySelector("[data-checklist-status]");
     if (!status) return;
     status.textContent = message;
     status.className = `status ${type}`.trim();

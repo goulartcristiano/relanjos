@@ -11,11 +11,19 @@ export function viewButtonsTemplate(activeView = "report") {
       </button>
       <button
         type="button"
-        class="secondary view-button ${activeView === "checklist" ? "active" : ""}"
-        data-view-target="checklist"
-        aria-pressed="${activeView === "checklist"}"
+        class="secondary view-button ${activeView === "vtr" ? "active" : ""}"
+        data-view-target="vtr"
+        aria-pressed="${activeView === "vtr"}"
       >
         Checklist VTR
+      </button>
+      <button
+        type="button"
+        class="secondary view-button ${activeView === "almox" ? "active" : ""}"
+        data-view-target="almox"
+        aria-pressed="${activeView === "almox"}"
+      >
+        Checklist Almoxarifado
       </button>
     </div>
   `;

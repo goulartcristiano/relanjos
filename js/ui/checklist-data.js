@@ -134,23 +134,112 @@ export const CHECKLIST_CATEGORIES = [
   }
 ];
 
-export function createInitialChecklistState() {
+export const ALMOX_CHECKLIST_CATEGORIES = [
+  {
+    id: "almoxarifado",
+    label: "Almoxarifado",
+    items: [
+      item("Ambu adulto", 1, "01"),
+      item("Ambu infantil", 1, "01"),
+      item("Cânula de Guedel 00", 1, "01"),
+      item("Cânula de Guedel 01", 1, "01"),
+      item("Cânula de Guedel 02", 1, "01"),
+      item("Cânula de Guedel 03", 1, "01"),
+      item("Cânula de Guedel 04", 1, "01"),
+      item("Cânula de Guedel 05", 1, "01"),
+      item("Cateter nasal", 5, "05"),
+      item("Colar cervical regulável adulto", 4, "04"),
+      item("Colar cervical regulável infantil", 2, "02"),
+      item("Tala de papelão M", 20, "20"),
+      item("Atadura de 7 ou 10 cm", 20, "20"),
+      item("Atadura de 15 ou 20 cm", 20, "20"),
+      item("Gaze", 15, "15"),
+      item("Campo cirúrgico ou compressa algodoada", 15, "15"),
+      item("Soro fisiológico 0,9% 100 ml", 10, "10"),
+      item("Torniquete", 2, "02"),
+      item("Gaze hemostática", 2, "02"),
+      item("Tesoura ponta romba", 2, "02"),
+      item("Esparadrapo", 2, "02"),
+      item("Micropores", 2, "02"),
+      item("Manta aluminizada", 6, "06"),
+      item("Tala aramada", 10, "10"),
+      item("Kit Parto", 1, "01"),
+      item("Caixa de luva P", 2, "02"),
+      item("Caixa de luva M", 3, "03"),
+      item("Caixa de luva G", 3, "03"),
+      item("Caixa de máscara", 3, "03"),
+      item("Máscara de Hudson", 2, "02"),
+      item("Máscara N95", 4, "04"),
+      item("Extensor O2", 2, "02"),
+      item("Cobertor de tecido", 1, "01"),
+      item("Esfigmomanômetro", 1, "01"),
+      item("Estetoscópio", 1, "01"),
+      item("Oxímetro", 2, "02"),
+      item("Saco de lixo hospitalar 30lt", 30, "30"),
+      item("Saco de lixo comum 30lt", 2, "02 rolo"),
+      item("Lençóis descartáveis", 30, "30"),
+      item("Maca rígida", 2, "02"),
+      item("Tira-aranha", 2, "02"),
+      item("Base de cabeça completa", 2, "02"),
+      item("Balde", 1, "01"),
+      item("Shampoo da vtr", 5, "5 lt"),
+      item("Álcool 70%", 30, "30"),
+      item("Água sanitária", 5, "5 lt"),
+      item("Vassoura", 2, "02"),
+      item("Perflex", 1, "01 rolo"),
+      item("Borrifador de álcool", 2, "02"),
+      item("Tubo de fita HGT", 2, "02"),
+      item("Lanceta", 50, "50"),
+      item("Algodão", 1, "01"),
+      item("Lanterna de pupila", 1, "01"),
+      item("Bloco de ficha", 10, "10"),
+      item("Esponja", 4, "04")
+    ]
+  }
+];
+
+export const CHECKLIST_PROFILES = {
+  vtr: {
+    title: "Checklist APH - VTR",
+    panelTitle: "Checklist VTR",
+    subtitle: "Confira os itens por categoria e gere o relatório de faltantes.",
+    detailLabel: "Observação",
+    detailButtonLabel: "Add observação",
+    detailInputType: "textarea",
+    reportHeading: "Itens faltantes identificados:",
+    emptyMessage: "Nenhum item faltante ou observação registrada no checklist.",
+    categories: CHECKLIST_CATEGORIES
+  },
+  almox: {
+    title: "Checklist Almoxarifado",
+    panelTitle: "Checklist Almoxarifado",
+    subtitle: "Confira os itens e registre a validade mais próxima.",
+    detailLabel: "Validade mais próxima",
+    detailButtonLabel: "Add validade",
+    detailInputType: "date",
+    reportHeading: "Itens faltantes e validades identificadas:",
+    emptyMessage: "Nenhum item faltante ou validade registrada no checklist.",
+    categories: ALMOX_CHECKLIST_CATEGORIES
+  }
+};
+
+export function createInitialChecklistState(categories = CHECKLIST_CATEGORIES) {
   return normalizeChecklistState({
-    activeCategory: CHECKLIST_CATEGORIES[0]?.id || "",
-    categories: CHECKLIST_CATEGORIES.map((category) => ({
+    activeCategory: categories[0]?.id || "",
+    categories: categories.map((category) => ({
       ...category,
       items: category.items.map((entry) => createChecklistItem(entry, {}, category.id))
     })),
     report: ""
-  });
+  }, categories);
 }
 
-export function normalizeChecklistState(state) {
-  const categories = state.categories?.length ? state.categories : CHECKLIST_CATEGORIES;
+export function normalizeChecklistState(state, categories = CHECKLIST_CATEGORIES) {
+  const sourceCategories = state.categories?.length ? state.categories : categories;
   return {
-    activeCategory: state.activeCategory || CHECKLIST_CATEGORIES[0]?.id || "",
-    categories: CHECKLIST_CATEGORIES.map((category, index) => {
-      const sourceCategory = categories.find((entry) => entry.id === category.id) || categories[index] || category;
+    activeCategory: state.activeCategory || categories[0]?.id || "",
+    categories: categories.map((category, index) => {
+      const sourceCategory = sourceCategories.find((entry) => entry.id === category.id) || sourceCategories[index] || category;
       const sourceItems = sourceCategory.items?.length ? sourceCategory.items : category.items;
       return {
         ...category,
@@ -165,8 +254,8 @@ export function normalizeChecklistState(state) {
   };
 }
 
-export function syncChecklistFromForm(state, formData) {
-  const next = normalizeChecklistState(state);
+export function syncChecklistFromForm(state, formData, categories = CHECKLIST_CATEGORIES) {
+  const next = normalizeChecklistState(state, categories);
   next.categories = next.categories.map((category) => ({
     ...category,
     items: category.items.map((entry) => {
@@ -199,8 +288,8 @@ export function syncChecklistFromForm(state, formData) {
   return next;
 }
 
-export function buildMissingItemsReport(state) {
-  const lines = ["*Checklist APH - VTR*", ""];
+export function buildMissingItemsReport(state, profile = CHECKLIST_PROFILES.vtr) {
+  const lines = [`*${profile.title}*`, ""];
   const relevantByCategory = [];
 
   for (const category of state.categories || []) {
@@ -226,10 +315,10 @@ export function buildMissingItemsReport(state) {
   }
 
   if (!relevantByCategory.length) {
-    return ["*Checklist APH - VTR*", "", "Nenhum item faltante ou observação registrada no checklist."].join("\n");
+    return [`*${profile.title}*`, "", profile.emptyMessage].join("\n");
   }
 
-  lines.push("Itens faltantes identificados:");
+  lines.push(profile.reportHeading || "Itens faltantes identificados:");
   lines.push("");
   for (const category of relevantByCategory) {
     lines.push(`*${category.label}*`);
@@ -243,7 +332,7 @@ export function buildMissingItemsReport(state) {
         lines.push(`- ${item.label}:`);
       }
       if (item.observation) {
-        lines.push(`--Observação: ${item.observation}`);
+        lines.push(`--${profile.detailLabel}: ${item.observation}`);
       }
     }
     lines.push("");
@@ -252,8 +341,8 @@ export function buildMissingItemsReport(state) {
   return lines.join("\n").trim();
 }
 
-export function buildChecklistSummary(state) {
-  return buildMissingItemsReport(state);
+export function buildChecklistSummary(state, profile = CHECKLIST_PROFILES.vtr) {
+  return buildMissingItemsReport(state, profile);
 }
 
 function createChecklistItem(template, source = {}, namespace = "") {

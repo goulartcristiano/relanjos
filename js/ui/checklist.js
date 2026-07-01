@@ -1,24 +1,28 @@
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 
-export function checklistTemplate(state) {
+export function checklistTemplate(state, profile = {}) {
   const categories = state.categories || [];
   const activeCategory = state.activeCategory || categories[0]?.id || "";
   const activeIndex = activeCategory === "report"
     ? categories.length
     : Math.max(0, categories.findIndex((category) => category.id === activeCategory));
   const totalPanels = categories.length + 1;
+  const title = profile.panelTitle || profile.title || "Checklist";
+  const subtitle = profile.subtitle || "";
+  const detailLabel = profile.detailLabel || "Observação";
+  const detailButtonLabel = profile.detailButtonLabel || "Add observação";
 
   return `
-    <section class="panel panel--checklist">
+    <section class="panel panel--checklist" data-checklist-kind="${escapeAttr(profile.kind || "")}">
       <div class="checklist-shell">
         <div class="checklist-head">
           <div>
-            <h2>Checklist APH</h2>
-            <p>Confira os itens por categoria e gere o relatório de faltantes.</p>
+            <h2>${escapeHtml(title)}</h2>
+            <p>${escapeHtml(subtitle)}</p>
           </div>
         </div>
 
-        <form class="checklist-form" autocomplete="off" data-checklist-form>
+        <form class="checklist-form" autocomplete="off" data-checklist-form="${escapeAttr(profile.kind || "")}">
           <nav class="checklist-tabs" aria-label="Categorias do checklist">
             ${renderCategoryTabs(categories, activeCategory)}
             ${renderReportTab(activeCategory)}
@@ -31,8 +35,8 @@ export function checklistTemplate(state) {
                 data-checklist-category-panels
                 style="--checklist-count: ${totalPanels || 1}; --checklist-index: ${activeIndex};"
               >
-                ${categories.map((category) => renderCategoryPanel(category)).join("")}
-                ${renderReportPanel(state)}
+                ${categories.map((category) => renderCategoryPanel(category, { detailLabel, detailButtonLabel, detailInputType: profile.detailInputType })).join("")}
+                ${renderReportPanel(state, profile)}
               </div>
             </div>
           </div>
@@ -68,20 +72,20 @@ function renderReportTab(activeCategory) {
   `;
 }
 
-function renderCategoryPanel(category) {
+function renderCategoryPanel(category, profile = {}) {
   return `
     <section class="checklist-category-panel" data-checklist-category="${escapeAttr(category.id)}" aria-label="${escapeAttr(category.label)}">
       <div class="checklist-category-head">
         <h3>${escapeHtml(category.label)}</h3>
       </div>
       <div class="inventory-grid">
-        ${category.items.map((entry) => renderItemCard(entry)).join("")}
+        ${category.items.map((entry) => renderItemCard(entry, profile)).join("")}
       </div>
     </section>
   `;
 }
 
-function renderReportPanel(state) {
+function renderReportPanel(state, profile = {}) {
   return `
     <section class="checklist-category-panel checklist-report-panel" data-checklist-category="report" aria-label="Relatório do checklist">
       <div class="checklist-category-head">
@@ -100,7 +104,7 @@ function renderReportPanel(state) {
   `;
 }
 
-function renderItemCard(entry) {
+function renderItemCard(entry, profile = {}) {
   const found = toNumber(entry.found);
   const missing = Math.max(entry.expected - found, 0);
   const hasChecked = entry.status === "has";
@@ -116,6 +120,12 @@ function renderItemCard(entry) {
   const titleText = entry.unitLabel === "bar"
     ? `${entry.label} - ${entry.expectedText}`
     : `${entry.expectedText} ${entry.label}`;
+  const detailButtonLabel = profile.detailButtonLabel || "Add observação";
+  const detailLabel = profile.detailLabel || "Observação";
+  const detailInputType = profile.detailInputType || "textarea";
+  const detailValue = detailInputType === "date" ? toBrazilDateDisplay(observation) : observation;
+  const pickerValue = detailInputType === "date" ? toDateInputValue(observation) : "";
+  const pickerId = `${observationId}_picker`;
 
   return `
     <article class="inventory-card" data-checklist-row="${escapeAttr(entry.id)}">
@@ -161,18 +171,51 @@ function renderItemCard(entry) {
           data-target="${escapeAttr(observationId)}"
           aria-expanded="${!observationHidden}"
         >
-          ${observationHidden ? "Add observação" : "Remover observação"}
+          ${observationHidden ? detailButtonLabel : `Remover ${detailLabel.toLowerCase()}`}
         </button>
         <div class="inventory-observation-field" ${observationHidden ? "hidden" : ""}>
-          <label class="inventory-observation-label" for="${escapeAttr(observationId)}">Observação</label>
-          <textarea
-            id="${escapeAttr(observationId)}"
-            name="observation_${escapeAttr(entry.id)}"
-            class="inventory-observation"
-            data-checklist-observation
-            rows="2"
-            placeholder="Digite a observação"
-          >${escapeHtml(observation)}</textarea>
+          <label class="inventory-observation-label" for="${escapeAttr(observationId)}">${escapeHtml(detailLabel)}</label>
+          ${
+            detailInputType === "date"
+              ? `<div class="inventory-date-shell">
+                  <input
+                    id="${escapeAttr(observationId)}"
+                    name="observation_${escapeAttr(entry.id)}"
+                    class="inventory-observation inventory-observation--date"
+                    data-checklist-observation
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    placeholder="dd/mm/aaaa"
+                    value="${escapeAttr(detailValue)}"
+                    aria-label="${escapeAttr(detailLabel)}"
+                  >
+                  <button
+                    type="button"
+                    class="inventory-date-button"
+                    data-checklist-date-open
+                    data-target="${escapeAttr(pickerId)}"
+                    aria-label="Abrir calendário"
+                  >📅</button>
+                  <input
+                    id="${escapeAttr(pickerId)}"
+                    class="inventory-observation-native"
+                    data-checklist-observation-picker
+                    type="date"
+                    value="${escapeAttr(pickerValue)}"
+                    tabindex="-1"
+                    aria-hidden="true"
+                  >
+                </div>`
+              : `<textarea
+                  id="${escapeAttr(observationId)}"
+                  name="observation_${escapeAttr(entry.id)}"
+                  class="inventory-observation"
+                  data-checklist-observation
+                  rows="2"
+                  placeholder="Digite ${escapeAttr(detailLabel.toLowerCase())}"
+                >${escapeHtml(observation)}</textarea>`
+          }
         </div>
       </div>
     </article>
@@ -186,4 +229,36 @@ function toNumber(value) {
 
 function padQty(value) {
   return String(value).padStart(2, "0");
+}
+
+function toDateInputValue(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+
+  const isoMatch = text.match(/^\d{4}-\d{2}-\d{2}$/);
+  if (isoMatch) return text;
+
+  const parts = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (parts) {
+    return `${parts[3]}-${parts[2]}-${parts[1]}`;
+  }
+
+  return "";
+}
+
+function toBrazilDateDisplay(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+
+  const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+
+  const brMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (brMatch) {
+    return text;
+  }
+
+  return text;
 }
