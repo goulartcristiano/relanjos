@@ -229,6 +229,21 @@ export const CHECKLIST_PROFILES = {
   }
 };
 
+export function buildChecklistSignature(categories = CHECKLIST_CATEGORIES) {
+  return JSON.stringify(categories.map((category) => ({
+    id: category.id,
+    label: category.label,
+    items: (category.items || []).map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      expected: entry.expected,
+      expectedText: entry.expectedText,
+      reportThreshold: entry.reportThreshold,
+      unitLabel: entry.unitLabel || ""
+    }))
+  })));
+}
+
 export function createInitialChecklistState(categories = CHECKLIST_CATEGORIES) {
   return normalizeChecklistState({
     activeCategory: categories[0]?.id || "",
@@ -236,7 +251,8 @@ export function createInitialChecklistState(categories = CHECKLIST_CATEGORIES) {
       ...category,
       items: category.items.map((entry) => createChecklistItem(entry, {}, category.id))
     })),
-    report: ""
+    report: "",
+    structureSignature: buildChecklistSignature(categories)
   }, categories);
 }
 
@@ -256,7 +272,8 @@ export function normalizeChecklistState(state, categories = CHECKLIST_CATEGORIES
         })
       };
     }),
-    report: state.report || ""
+    report: state.report || "",
+    structureSignature: buildChecklistSignature(categories)
   };
 }
 

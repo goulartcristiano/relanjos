@@ -1,6 +1,6 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
-import { AphStorage } from "./js/storage.js?v=20260701-10";
+import { AphStorage } from "./js/storage.js?v=20260701-13";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
 import { layoutTemplate } from "./js/ui/layout.js?v=20260701-20";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
@@ -12,7 +12,7 @@ import {
   CHECKLIST_CATEGORIES,
   ALMOX_CHECKLIST_CATEGORIES,
   CHECKLIST_PROFILES
-} from "./js/ui/checklist-data.js?v=20260701-10";
+} from "./js/ui/checklist-data.js?v=20260701-12";
 import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-15";
 
 class AphReportGenerator extends HTMLElement {
