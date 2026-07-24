@@ -1,40 +1,103 @@
 # Gerador de Relatórios APH
 
-Aplicação web para geração de relatórios técnicos de Atendimento Pré-Hospitalar (APH), pensada para equipes de socorro que atuam em área portuária.
+Aplicação web local para geração de relatórios técnicos de Atendimento Pré-Hospitalar, com duas áreas de checklist integradas:
 
-O usuário preenche dados simples do atendimento e a aplicação monta um relatório técnico local, formatado para WhatsApp, editável e pronto para copiar.
+- **Relatório APH**
+- **Checklist VTR**
+- **Checklist Almoxarifado**
+
+Tudo funciona no navegador, sem IA e sem backend. Os dados ficam salvos no próprio dispositivo via `localStorage`.
+
+## Visão geral
+
+A aplicação foi pensada para equipes de socorro em área portuária. O fluxo principal é:
+
+1. preencher os dados do atendimento;
+2. gerar o relatório localmente;
+3. revisar e copiar o texto final;
+4. conferir os checklists de VTR e Almoxarifado;
+5. gerar relatórios de faltantes quando necessário.
 
 ## Recursos
 
 - Formulário completo de ocorrência APH
-- Geração de relatório pelo template local
-- Relatório final editável antes da cópia
-- Botão para copiar o relatório formatado
+- Relatório técnico gerado localmente, sem IA
+- Relatório editável antes de copiar
+- Copiar relatório com um clique
+- Dois checklists operacionais:
+  - **Checklist VTR**
+  - **Checklist Almoxarifado**
+- Navegação por abas com slide horizontal
+- Campos condicionais conforme contexto do atendimento
+- Campos de data amigáveis para celular, com máscara `dd/mm/aaaa`
 - Salvamento automático no navegador com `localStorage`
-- Restauração automática dos dados ao reabrir a página
-- Campos condicionais conforme contexto, destino e equipamento envolvido
-- Validação de campos essenciais antes da geração
-- Validação da ordem cronológica dos horários J, incluindo ocorrências que atravessam a meia-noite
-- Interface responsiva em HTML, CSS e JavaScript puro
+- Validação de campos essenciais e da linha do tempo J
+- Botão discreto para voltar ao topo
 
-## Tecnologias
+## Como usar
 
-- HTML5
-- CSS3
-- JavaScript Vanilla
-- Web Components
+### 1. Relatório APH
 
-## Como Usar
+1. Abra a aba **Relatório APH** no topo.
+2. Preencha os dados da ocorrência.
+3. Selecione o contexto do atendimento, a situação da vítima e o destino após o APH.
+4. Quando necessário, ative os campos condicionais:
+   - local da ocorrência
+   - equipamento envolvido
+   - descrição manual
+   - destino hospitalar
+5. Clique em **Gerar relatório**.
+6. Revise o texto no quadro da direita.
+7. Clique em **Copiar relatório**.
 
-1. Abra a aplicação no navegador.
-2. Preencha os dados do atendimento.
-3. Clique em **Gerar relatório** para usar o template local.
-4. Revise ou edite o texto gerado, se necessário.
-5. Clique em **Copiar relatório**.
+### 2. Checklist VTR
 
-## Rodando Localmente
+1. Clique em **Checklist VTR** no topo.
+2. Escolha a categoria lateral.
+3. Para cada item:
+   - marque **V** se o item existe;
+   - marque **X** se não há o item;
+   - ajuste a quantidade disponível, se necessário.
+4. Se precisar, clique em **Add observação** e escreva o comentário.
+5. Abra a aba **Relatório** dentro do checklist.
+6. Clique em **Gerar relatório** para montar o texto de faltantes.
+7. Edite manualmente o texto, se desejar.
+8. Copie ou envie para o WhatsApp pelo botão correspondente.
 
-Como o projeto usa módulos JavaScript, execute-o por um servidor local:
+### 3. Checklist Almoxarifado
+
+1. Clique em **Checklist Almoxarifado** no topo.
+2. Use a mesma lógica do VTR para conferir os itens.
+3. No botão **Add validade**, informe a validade mais próxima do item.
+4. A data aceita:
+   - digitação com máscara `dd/mm/aaaa`
+   - seletor de data, quando disponível no navegador
+5. Gere o relatório de faltantes e validades quando quiser.
+
+## Regras importantes do relatório APH
+
+- O relatório é montado localmente.
+- O campo de descrição manual é opcional.
+- Quando a vítima comparece à base, o texto usa esse contexto.
+- Quando a equipe desloca até a ocorrência, o local entra no texto e no cabeçalho do relatório.
+- A função do profissional define o rótulo do registro:
+  - **Médico / Médica** -> `CRM`
+  - **Enfermeiro / Enfermeira** -> `COREN`
+- Os horários J seguem a lógica da linha do tempo e respeitam o fluxo do atendimento.
+
+## Regras dos checklists
+
+- Os itens são salvos por navegador/dispositivo.
+- Cada checklist mantém seu próprio estado.
+- Se a estrutura da lista mudar no código, o sistema valida a assinatura estrutural e evita reaproveitar estado antigo incompatível.
+- O relatório dos checklists mostra apenas:
+  - itens faltantes;
+  - itens com observação;
+  - no Almoxarifado, a validade mais próxima.
+
+## Como rodar localmente
+
+Como o projeto usa módulos JavaScript, abra a aplicação por um servidor local:
 
 ```bash
 python3 -m http.server 8001
@@ -46,30 +109,55 @@ Depois acesse:
 http://localhost:8001/
 ```
 
-## Estrutura
+## Estrutura do projeto
 
 ```text
 .
 ├── index.html
 ├── style.css
 ├── app.js
-├── js/
-│   ├── local-report.js
-│   ├── report-utils.js
-│   ├── storage.js
-│   ├── validation.js
-│   └── ui/
-│       ├── buttons.js
-│       ├── fields.js
-│       ├── form.js
-│       ├── header.js
-│       ├── html.js
-│       ├── layout.js
-│       └── output.js
-└── img/
-    └── logo.svg
+├── img/
+│   └── logo.svg
+└── js/
+    ├── local-report.js
+    ├── report-utils.js
+    ├── storage.js
+    ├── validation.js
+    └── ui/
+        ├── buttons.js
+        ├── checklist-data.js
+        ├── checklist.js
+        ├── date.js
+        ├── fields.js
+        ├── form.js
+        ├── header.js
+        ├── html.js
+        ├── layout.js
+        └── output.js
 ```
 
-## Observação
+## Arquitetura
 
-O relatório gerado pela IA deve ser revisado pelo socorrista antes do envio ou arquivamento.
+- `app.js` controla o estado geral, eventos e navegação entre as áreas.
+- `js/local-report.js` monta o relatório APH em texto.
+- `js/ui/layout.js` monta os painéis da aplicação.
+- `js/ui/form.js` renderiza o formulário principal.
+- `js/ui/checklist.js` renderiza os checklists e seus relatórios.
+- `js/ui/checklist-data.js` concentra os itens, quantidades e regras dos checklists.
+- `js/ui/date.js` centraliza máscara e conversão de datas.
+- `js/storage.js` salva e carrega dados do navegador.
+- `js/report-utils.js` reúne funções auxiliares de formatação e regras.
+
+## Observações de uso
+
+- Se a aplicação ficar com dados antigos incompatíveis após mudanças na lista de itens, basta recarregar a página. A assinatura estrutural do checklist ajuda a evitar que itens “herdem” estados errados.
+- Em celulares, os campos de data foram ajustados para serem mais fáceis de usar, inclusive com máscara manual.
+- O relatório e os checklists podem ser editados manualmente antes da cópia final.
+
+## Dependências
+
+Não há dependências externas de runtime.
+
+## Licença
+
+Uso interno / projeto operacional.
