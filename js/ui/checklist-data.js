@@ -148,6 +148,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Caixa de luva P", 1, "01"),
       item("Caixa de luva M", 1, "01"),
       item("Caixa de luva G", 1, "01"),
+      item("Bloco ficha de ocorrência", 1, "01"),
       item("Borrifador de álcool", 2, "02")
     ]
   }
