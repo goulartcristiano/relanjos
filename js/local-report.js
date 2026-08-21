@@ -44,7 +44,7 @@ export function buildLocalReport(data) {
     ...buildLocalActions(data),
     "",
     "*Equipe:*",
-    `*Cond./Socorrista: * ${data.driverRescuer}`,
+    `*Cond./Socorrista:* ${data.driverRescuer}`,
     `*Socorrista:* ${data.rescuer}`,
     "",
     `*J09-* ${formatTimelineTime(data.dispatchTime)} Hora do Acionamento`

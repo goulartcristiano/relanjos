@@ -33,9 +33,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Cânula de Guedel 05", 1, "01"),
       item("Cateter nasal", 2, "02"),
       item("Manta aluminizada", 2, "02"),
-      item("Colar cervical regulável adulto", 2, "02"),
-      item("Colar cervical regulável infantil", 1, "01"),
-      item("Tala de papelão M", 5, "05"),
+      item("Bandagem triangular", 2, "02"),
       item("Atadura de 7 ou 10 cm", 6, "06"),
       item("Atadura de 15 ou 20 cm", 6, "06"),
       item("Gaze", 8, "08"),
@@ -47,6 +45,19 @@ export const CHECKLIST_CATEGORIES = [
       item("Torniquete", 2, "02"),
       item("Gaze hemostática", 2, "02"),
       item("Bandagem Israelense", 2, "02")
+    ]
+  },
+  {
+    id: "bolsa-trauma",
+    label: "Bolsa Trauma",
+    items: [
+      item("Tala aramada PP", 1, "01"),
+      item("Tala aramada P", 1, "01"),
+      item("Tala aramada M", 1, "01"),
+      item("Tala aramada G", 1, "01"),
+      item("Tala de papelão M", 5, "05"),
+      item("Colar cervical regulável adulto", 2, "02"),
+      item("Colar cervical regulável infantil", 1, "01")
     ]
   },
   {
@@ -95,6 +106,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Tesoura ponta romba", 1, "01"),
       item("Gaze hemostática", 2, "02"),
       item("Bandagem Israelense", 2, "02"),
+      item("Bandagem triangular", 3, "03"),
       item("Kit Parto", 1, "01"),
       item("Caixa de luva P", 1, "01"),
       item("Caixa de luva M", 1, "01"),
@@ -166,6 +178,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Torniquete", 2, "02"),
       item("Gaze hemostática", 2, "02"),
       item("Bandagem Israelense", 2, "02"),
+      item("Bandagem triangular", 2, "02"),
       item("Tesoura ponta romba", 2, "02"),
       item("Esparadrapo", 2, "02"),
       item("Micropores", 2, "02"),
@@ -202,6 +215,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Algodão", 1, "01"),
       item("Lanterna de pupila", 1, "01"),
       item("Bloco de ficha", 10, "10"),
+      item("Ficha de bafometro", 10, "10"),
       item("Esponja", 4, "04")
     ]
   }
