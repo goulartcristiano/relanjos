@@ -27,7 +27,7 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
       </div>
       <footer class="app-footer">
         <a href="https://link.mercadopago.com.br/cristianogoulart" target="_blank" rel="noopener noreferrer">
-          Gostou? Pague um café e me ajude a manter o projeto ativo! ☕
+          <img src="img/buymeacoffee.jpg" alt="Gostou? Pague um café e me ajude a manter o projeto ativo! ☕" />
         </a>
       </footer>
       <button
