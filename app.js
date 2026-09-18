@@ -1218,6 +1218,8 @@ class AphReportGenerator extends HTMLElement {
         const targetId = event.currentTarget.dataset.target;
         const field = root.querySelector(`#${CSS.escape(targetId)}`);
         const container = field?.closest(".inventory-observation-field");
+        const addLabel = event.currentTarget.dataset.buttonLabel || profile.detailButtonLabel || "Add observação";
+        const removeLabel = event.currentTarget.dataset.removeLabel || `Remover ${String(profile.detailLabel || "observação").toLowerCase()}`;
         if (!field || !container) return;
         const willShow = container.hidden;
         if (willShow) {
@@ -1309,7 +1311,7 @@ class AphReportGenerator extends HTMLElement {
   }
 
   updateChecklistObservation(kind, fieldName, value) {
-    const match = /^observation_(.+)$/.exec(String(fieldName || ""));
+    const match = /^(?:extra_)?observation_(.+)$/.exec(String(fieldName || ""));
     if (!match) return;
     const itemId = match[1];
     const normalized = String(value || "").trim().replace(/\s+/g, " ");
@@ -1318,7 +1320,11 @@ class AphReportGenerator extends HTMLElement {
     for (const category of state.categories || []) {
       const item = category.items.find((entry) => entry.id === itemId);
       if (!item) continue;
-      item.observation = normalized;
+      if (String(fieldName || "").startsWith("extra_")) {
+        item.extraObservation = normalized;
+      } else {
+        item.observation = normalized;
+      }
       break;
     }
 

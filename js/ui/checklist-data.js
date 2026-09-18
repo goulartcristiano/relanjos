@@ -299,6 +299,7 @@ export function syncChecklistFromForm(state, formData, categories = CHECKLIST_CA
       const status = formData.get(`status_${entry.id}`) || "";
       let found = formData.get(`found_${entry.id}`) || String(entry.expected);
       const observation = normalizeObservation(formData.get(`observation_${entry.id}`) || entry.observation || "");
+      const extraObservation = normalizeObservation(formData.get(`extra_observation_${entry.id}`) || entry.extraObservation || "");
 
       if (status === "missing") {
         found = "0";
@@ -316,6 +317,7 @@ export function syncChecklistFromForm(state, formData, categories = CHECKLIST_CA
         ...entry,
         found,
         observation,
+        extraObservation,
         status,
         ok: status === "has",
         missing: status === "missing"
@@ -336,14 +338,16 @@ export function buildMissingItemsReport(state, profile = CHECKLIST_PROFILES.vtr)
         const reportThreshold = entry.reportThreshold ?? entry.expected;
         const missingQty = Math.max(reportThreshold - found, 0);
         const observation = normalizeObservation(entry.observation || "");
-        if (missingQty <= 0 && !observation) return null;
+        const extraObservation = normalizeObservation(entry.extraObservation || "");
+        if (missingQty <= 0 && !observation && !extraObservation) return null;
         return {
           label: entry.label,
           found,
           missingQty,
           reportThreshold,
           unitLabel: entry.unitLabel || "",
-          observation
+          observation,
+          extraObservation
         };
       })
       .filter(Boolean);
@@ -371,6 +375,9 @@ export function buildMissingItemsReport(state, profile = CHECKLIST_PROFILES.vtr)
       if (item.observation) {
         lines.push(`--${profile.detailLabel}: ${item.observation}`);
       }
+      if (item.extraObservation) {
+        lines.push(`--Observação: ${item.extraObservation}`);
+      }
     }
     lines.push("");
   }
@@ -393,6 +400,7 @@ function createChecklistItem(template, source = {}, namespace = "") {
     unitLabel: template.unitLabel || source.unitLabel || "",
     found: String(source.found ?? expected),
     observation: normalizeObservation(source.observation || ""),
+    extraObservation: normalizeObservation(source.extraObservation || ""),
     status: source.status || "",
     ok: Boolean(source.ok),
     missing: Boolean(source.missing)

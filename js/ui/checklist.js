@@ -36,7 +36,7 @@ export function checklistTemplate(state, profile = {}) {
                 data-checklist-category-panels
                 style="--checklist-count: ${totalPanels || 1}; --checklist-index: ${activeIndex};"
               >
-                ${categories.map((category) => renderCategoryPanel(category, { detailLabel, detailButtonLabel, detailInputType: profile.detailInputType })).join("")}
+                ${categories.map((category) => renderCategoryPanel(category, { kind: profile.kind, detailLabel, detailButtonLabel, detailInputType: profile.detailInputType })).join("")}
                 ${renderReportPanel(state)}
               </div>
             </div>
@@ -112,8 +112,11 @@ function renderItemCard(entry, profile = {}) {
   const missingChecked = entry.status === "missing";
   const currentValue = entry.status === "missing" ? "0" : (entry.found || String(entry.expected));
   const observation = entry.observation || "";
+  const extraObservation = entry.extraObservation || "";
   const observationId = `observation_${entry.id}`;
+  const extraObservationId = `extra_observation_${entry.id}`;
   const observationHidden = !observation;
+  const extraObservationHidden = !extraObservation;
   const hasSymbol = hasChecked ? "V" : "";
   const missingSymbol = missingChecked ? "X" : "";
   const hasStyle = hasChecked ? 'style="color:#18f000;"' : "";
@@ -127,6 +130,7 @@ function renderItemCard(entry, profile = {}) {
   const detailValue = detailInputType === "date" ? toBrazilDateDisplay(observation) : observation;
   const pickerValue = detailInputType === "date" ? toDateInputValue(observation) : "";
   const pickerId = `${observationId}_picker`;
+  const isAlmox = profile.kind === "almox";
 
   return `
     <article class="inventory-card" data-checklist-row="${escapeAttr(entry.id)}">
@@ -170,6 +174,8 @@ function renderItemCard(entry, profile = {}) {
           class="inventory-observation-toggle"
           data-checklist-observation-toggle
           data-target="${escapeAttr(observationId)}"
+          data-button-label="${escapeAttr(detailButtonLabel)}"
+          data-remove-label="${escapeAttr(`Remover ${detailLabel.toLowerCase()}`)}"
           aria-expanded="${!observationHidden}"
         >
           ${observationHidden ? detailButtonLabel : `Remover ${detailLabel.toLowerCase()}`}
@@ -218,6 +224,30 @@ function renderItemCard(entry, profile = {}) {
                 >${escapeHtml(observation)}</textarea>`
           }
         </div>
+        ${isAlmox ? `
+          <button
+            type="button"
+            class="inventory-observation-toggle"
+            data-checklist-observation-toggle
+            data-target="${escapeAttr(extraObservationId)}"
+            data-button-label="Add observação"
+            data-remove-label="Remover observação"
+            aria-expanded="${!extraObservationHidden}"
+          >
+            ${extraObservationHidden ? "Add observação" : "Remover observação"}
+          </button>
+          <div class="inventory-observation-field" ${extraObservationHidden ? "hidden" : ""}>
+            <label class="inventory-observation-label" for="${escapeAttr(extraObservationId)}">Observação</label>
+            <textarea
+              id="${escapeAttr(extraObservationId)}"
+              name="extra_observation_${escapeAttr(entry.id)}"
+              class="inventory-observation"
+              data-checklist-observation
+              rows="2"
+              placeholder="Digite observação"
+            >${escapeHtml(extraObservation)}</textarea>
+          </div>
+        ` : ""}
       </div>
     </article>
   `;
