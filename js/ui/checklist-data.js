@@ -81,6 +81,7 @@ export const CHECKLIST_CATEGORIES = [
     items: [
       item("Cilindro O2 portátil com máscara de Hudson", 150, "150 bar", { reportThreshold: 100, unitLabel: "bar" }),
       item("Cilindro O2 grande com máscara de Hudson", 150, "150 bar", { reportThreshold: 100, unitLabel: "bar" }),
+      item("Tripé Resgate", 1, "01"),
       item("Maca", 2, "02"),
       item("Tira-aranha", 2, "02"),
       item("Base de cabeça completa", 2, "02"),
@@ -134,6 +135,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Perflex", 1, "01 rolo"),
       item("DEA", 1, "01"),
       item("Pás do DEA adulto", 1, "01"),
+      item("Cones de Trânsito", 5, "05"),
       item("Balde", 1, "01"),
       item("Shampoo da vtr", 1, "01"),
       item("Álcool 70%", 1, "01"),
@@ -193,6 +195,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Esfigmomanômetro", 1, "01"),
       item("Estetoscópio", 1, "01"),
       item("Oxímetro", 2, "02"),
+      item("Pás do DEA Adulto", 1, "01"),
       item("Lanterna de pupila", 1, "01"),
       item("Saco de lixo hospitalar 30lt", 30, "30"),
       item("Saco de lixo comum 30lt", 2, "02 rolo"),
