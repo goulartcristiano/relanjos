@@ -139,8 +139,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Balde", 1, "01"),
       item("Shampoo da vtr", 1, "01"),
       item("Álcool 70%", 1, "01"),
-      item("Água sanitária", 1, "01"),
-      item("Vassoura", 1, "01")
+      item("Água sanitária", 1, "01")
     ]
   },
   {
@@ -201,6 +200,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Saco de lixo comum 30lt", 2, "02 rolo"),
       item("Lençóis descartáveis", 30, "30"),
       item("Maca rígida", 2, "02"),
+      item("Maca Cesto", 1, "01"),
       item("Tira-aranha", 2, "02"),
       item("Base de cabeça completa", 2, "02"),
       item("Balde", 1, "01"),
@@ -216,7 +216,9 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Lanterna de pupila", 1, "01"),
       item("Bloco de ficha", 10, "10"),
       item("Ficha de bafometro", 10, "10"),
-      item("Esponja", 4, "04")
+      item("Esponja", 4, "04"),
+      item("Escada retrátil", 1, "01"),
+      item("Vassoura da VTR", 1, "01")
     ]
   }
 ];
