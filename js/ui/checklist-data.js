@@ -213,7 +213,6 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Tubo de fita HGT", 2, "02"),
       item("Lanceta", 50, "50"),
       item("Algodão", 1, "01"),
-      item("Lanterna de pupila", 1, "01"),
       item("Bloco de ficha", 10, "10"),
       item("Ficha de bafometro", 10, "10"),
       item("Esponja", 4, "04"),
