@@ -1,5 +1,8 @@
 import { buildChecklistSignature, normalizeChecklistState } from "./ui/checklist-data.js?v=20260701-12";
 
+const CHECKLIST_SHIFT_RESET_KEY = "aph-checklist-last-shift-reset-v1";
+const CHECKLIST_TIME_ZONE = "America/Sao_Paulo";
+
 export class AphStorage {
   constructor(formKey = "aph-report-form-v1", checklistKey = "aph-checklist-vtr-v1", almoxChecklistKey = "aph-checklist-almox-v1") {
     this.formKey = formKey;
@@ -63,6 +66,17 @@ export class AphStorage {
     localStorage.removeItem(this.almoxChecklistKey);
   }
 
+  clearChecklistsAtShiftIfDue(now = new Date()) {
+    const currentShift = getLatestChecklistShift(now);
+    const lastResetShift = localStorage.getItem(CHECKLIST_SHIFT_RESET_KEY);
+    if (lastResetShift && currentShift <= lastResetShift) return false;
+
+    this.clearChecklist();
+    this.clearAlmoxChecklist();
+    localStorage.setItem(CHECKLIST_SHIFT_RESET_KEY, currentShift);
+    return true;
+  }
+
   loadChecklistState(saved, defaultState, categories, clearSavedState = () => {}) {
     if (!saved) return defaultState;
     const currentSignature = buildChecklistSignature(categories);
@@ -73,4 +87,29 @@ export class AphStorage {
     }
     return normalizeChecklistState({ ...defaultState, ...parsed }, categories);
   }
+}
+
+function getLatestChecklistShift(now) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: CHECKLIST_TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(now).map(({ type, value }) => [type, value])
+  );
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const timeInMinutes = Number(parts.hour) * 60 + Number(parts.minute);
+
+  if (timeInMinutes < 6 * 60 + 30) {
+    const previousDay = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - 1))
+      .toISOString()
+      .slice(0, 10);
+    return `${previousDay}T18:30`;
+  }
+
+  return `${today}T${timeInMinutes < 18 * 60 + 30 ? "06:30" : "18:30"}`;
 }

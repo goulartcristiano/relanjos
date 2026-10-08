@@ -1,6 +1,6 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
-import { AphStorage } from "./js/storage.js?v=20260701-13";
+import { AphStorage } from "./js/storage.js?v=20261008-1";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
 import { layoutTemplate } from "./js/ui/layout.js?v=20260701-20";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
@@ -24,6 +24,10 @@ class AphReportGenerator extends HTMLElement {
     this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
     this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
     this.activeView = "report";
+    this.checklistResetInterval = null;
+    this.handleChecklistResetVisibility = () => {
+      if (!document.hidden) this.applyChecklistShiftReset();
+    };
   }
 
   connectedCallback() {
@@ -31,6 +35,17 @@ class AphReportGenerator extends HTMLElement {
     this.render();
     this.bindAllEvents();
     this.updateConditionalFields();
+    if (this.checklistResetInterval) window.clearInterval(this.checklistResetInterval);
+    this.checklistResetInterval = window.setInterval(() => this.applyChecklistShiftReset(), 30000);
+    document.addEventListener("visibilitychange", this.handleChecklistResetVisibility);
+  }
+
+  disconnectedCallback() {
+    if (this.checklistResetInterval) {
+      window.clearInterval(this.checklistResetInterval);
+      this.checklistResetInterval = null;
+    }
+    document.removeEventListener("visibilitychange", this.handleChecklistResetVisibility);
   }
 
   getInitialReportState() {
@@ -85,9 +100,21 @@ class AphReportGenerator extends HTMLElement {
   }
 
   loadState() {
+    this.applyChecklistShiftReset(false);
     this.reportState = this.storage.loadForm(this.getInitialReportState());
     this.vtrChecklistState = this.storage.loadChecklist(this.vtrChecklistState, CHECKLIST_CATEGORIES);
     this.almoxChecklistState = this.storage.loadAlmoxChecklist(this.almoxChecklistState, ALMOX_CHECKLIST_CATEGORIES);
+  }
+
+  applyChecklistShiftReset(render = true) {
+    if (!this.storage.clearChecklistsAtShiftIfDue()) return;
+
+    this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
+    this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
+    if (render) {
+      this.renderChecklist("vtr");
+      this.renderChecklist("almox");
+    }
   }
 
   saveState() {

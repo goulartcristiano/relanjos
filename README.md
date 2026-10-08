@@ -89,6 +89,7 @@ A aplicação foi pensada para equipes de socorro em área portuária. O fluxo p
 
 - Os itens são salvos por navegador/dispositivo.
 - Cada checklist mantém seu próprio estado.
+- Os checklists VTR e Almoxarifado são limpos automaticamente às 6h30 e às 18h30, no horário de Brasília (`America/Sao_Paulo`). A limpeza é verificada ao abrir a aplicação e enquanto ela permanece aberta.
 - Se a estrutura da lista mudar no código, o sistema valida a assinatura estrutural e evita reaproveitar estado antigo incompatível.
 - O relatório dos checklists mostra apenas:
   - itens faltantes;
