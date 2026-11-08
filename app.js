@@ -19,8 +19,8 @@ import {
   createInitialDigitalBookState,
   digitalBookTemplate,
   normalizeDigitalBookState
-} from "./js/ui/digital-book.js?v=20261108-3";
-import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./js/ui/digital-book-data.js?v=20261108-2";
+} from "./js/ui/digital-book.js?v=20261108-4";
+import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./js/ui/digital-book-data.js?v=20261108-3";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {

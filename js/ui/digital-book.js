@@ -1,4 +1,4 @@
-import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./digital-book-data.js?v=20261108-2";
+import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./digital-book-data.js?v=20261108-3";
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 import {
   dateField,
@@ -73,6 +73,36 @@ export function buildDigitalBookReport(state) {
   const sections = ["*LIVRO DIGITAL*"];
 
   for (const section of DIGITAL_BOOK_DATA.sections) {
+    if (section.reportType === "occurrences") {
+      const records = state.occurrences || [];
+      if (state.occurrenceStatus !== "Sim" || !records.length) {
+        const lines = ["*Não houve ocorrencias nesse plantão*"];
+        if (String(state.occurrenceObservation || "").trim()) {
+          lines.push(`- Observação das ocorrências: ${String(state.occurrenceObservation).trim()}`);
+        }
+        sections.push(lines.join("\n"));
+      } else {
+        const lines = ["*Ocorrencias:*"];
+        for (const [index, record] of records.entries()) {
+          lines.push(`- Ocorrencia ${String(index + 1).padStart(2, "0")}: ${formatOccurrence(record)}`);
+        }
+        if (String(state.occurrenceObservation || "").trim()) {
+          lines.push(`- Observação das ocorrências: ${String(state.occurrenceObservation).trim()}`);
+        }
+        sections.push(lines.join("\n"));
+      }
+      continue;
+    }
+
+    if (section.reportType === "changes" && state.changesStatus !== "Sim") {
+      const lines = ["*Sem mais alterações*"];
+      if (String(state.changesObservation || "").trim()) {
+        lines.push(`- Observação das alterações: ${String(state.changesObservation).trim()}`);
+      }
+      sections.push(lines.join("\n"));
+      continue;
+    }
+
     const lines = [];
     if (section.reportHeading) {
       lines.push(`*${section.reportHeading}:*`);
@@ -271,6 +301,16 @@ function appendRecordReport(lines, listName, records) {
       lines.push(`  - ${field.label}: ${formatReportValue(field, record[field.name])}`);
     }
   }
+}
+
+function formatOccurrence(record) {
+  const type = formatValue(record.type);
+  const transport = {
+    Sim: "Após APH foi transportada ao HSC",
+    "Não": "Após APH, não precisou ser transportada.",
+    Recusou: "Após APH vitima assinou o termo de recusa."
+  }[record.transport] || "Após APH, transporte não informado.";
+  return `Vitima de ${type}. ${transport}`;
 }
 
 function formatReportValue(field, value) {

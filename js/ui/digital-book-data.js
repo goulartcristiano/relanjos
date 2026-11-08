@@ -62,13 +62,14 @@ export const DIGITAL_BOOK_DATA = {
     {
       title: "5. Ocorrências",
       fields: [
-        { name: "occurrenceStatus", label: "Houve ocorrência?", type: "radio", options: ["Sim", "Não"], reportLayout: "bullet" }
+        { name: "occurrenceStatus", label: "Houve ocorrência?", type: "radio", options: ["Sim", "Não"] }
       ],
       content: [
         { type: "condition", field: "occurrenceStatus", value: "Sim", items: [{ type: "records", list: "occurrences" }] }
       ],
       observation: { name: "occurrenceObservation", label: "Observação das ocorrências" },
-      reportHeading: "Ocorrência"
+      reportHeading: "Ocorrências",
+      reportType: "occurrences"
     },
     {
       title: "6. Alterações",
@@ -79,7 +80,8 @@ export const DIGITAL_BOOK_DATA = {
         { type: "condition", field: "changesStatus", value: "Sim", items: [{ type: "records", list: "changes" }] }
       ],
       observation: { name: "changesObservation", label: "Observação das alterações" },
-      reportHeading: "Alterações"
+      reportHeading: "Alterações",
+      reportType: "changes"
     }
   ],
   records: {
@@ -106,13 +108,8 @@ export const DIGITAL_BOOK_DATA = {
       addLabel: "Adicionar ocorrência",
       reportTitle: "Ocorrência",
       fields: [
-        { name: "location", label: "Local", type: "text" },
-        { name: "type", label: "Tipo", type: "select", options: ["Clínico", "Trauma"] },
-        { name: "victimName", label: "Nome da vítima", type: "text" },
-        { name: "victimRole", label: "Função", type: "text" },
-        { name: "victimCompany", label: "Empresa", type: "text" },
-        { name: "transport", label: "Transporte", type: "select", options: ["Sim", "Recusou"], reportValues: { Sim: "Encaminhado ao HSC.", Recusou: "Recusou transporte" } },
-        { name: "summary", label: "Principal queixa", type: "text" }
+        { name: "type", label: "Tipo de ocorrência", type: "select", options: ["Clinico", "Trauma"] },
+        { name: "transport", label: "Foi transportado?", type: "select", options: ["Sim", "Não", "Recusou"] }
       ]
     },
     changes: {
