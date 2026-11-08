@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261008-1";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20261108-2";
+import { layoutTemplate } from "./js/ui/layout.js?v=20261108-3";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -19,7 +19,7 @@ import {
   createInitialDigitalBookState,
   digitalBookTemplate,
   normalizeDigitalBookState
-} from "./js/ui/digital-book.js?v=20261108-2";
+} from "./js/ui/digital-book.js?v=20261108-3";
 import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./js/ui/digital-book-data.js?v=20261108-2";
 
 class AphReportGenerator extends HTMLElement {
@@ -33,6 +33,8 @@ class AphReportGenerator extends HTMLElement {
     this.digitalBookState = createInitialDigitalBookState();
     this.activeView = "report";
     this.checklistResetInterval = null;
+    this.viewportContentObserver = null;
+    this.handleViewportResize = () => this.updateViewportHeight();
     this.handleChecklistResetVisibility = () => {
       if (!document.hidden) this.applyChecklistShiftReset();
     };
@@ -43,6 +45,9 @@ class AphReportGenerator extends HTMLElement {
     this.render();
     this.bindAllEvents();
     this.updateConditionalFields();
+    window.addEventListener("resize", this.handleViewportResize);
+    this.observeViewportContent();
+    this.updateViewportHeight();
     if (this.checklistResetInterval) window.clearInterval(this.checklistResetInterval);
     this.checklistResetInterval = window.setInterval(() => this.applyChecklistShiftReset(), 30000);
     document.addEventListener("visibilitychange", this.handleChecklistResetVisibility);
@@ -53,6 +58,9 @@ class AphReportGenerator extends HTMLElement {
       window.clearInterval(this.checklistResetInterval);
       this.checklistResetInterval = null;
     }
+    window.removeEventListener("resize", this.handleViewportResize);
+    this.viewportContentObserver?.disconnect();
+    this.viewportContentObserver = null;
     document.removeEventListener("visibilitychange", this.handleChecklistResetVisibility);
   }
 
@@ -220,6 +228,7 @@ class AphReportGenerator extends HTMLElement {
 
         .viewport {
           overflow: hidden;
+          transition: height 0.28s ease;
         }
 
         .checklist-top-fab {
@@ -255,6 +264,7 @@ class AphReportGenerator extends HTMLElement {
 
         .panels {
           display: flex;
+          align-items: flex-start;
           width: 400%;
           transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
           will-change: transform;
@@ -689,8 +699,9 @@ class AphReportGenerator extends HTMLElement {
 
         .checklist-category-panels {
           display: flex;
+          align-items: flex-start;
           width: 100%;
-          transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+          transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.28s ease;
           transform: translateX(calc(-100% * var(--checklist-index, 0)));
         }
 
@@ -952,8 +963,37 @@ class AphReportGenerator extends HTMLElement {
           flex: 1 1 180px;
         }
 
+        .report-output-actions {
+          margin: 0 0 14px;
+        }
+
+        .report-form-actions,
+        .digital-book-form > .actions {
+          display: none;
+        }
+
         .checklist-report-panel .report-editor {
           min-height: 320px;
+        }
+
+        @media (min-width: 961px) {
+          .checklist-report-panel {
+            display: flex;
+            flex-direction: column;
+          }
+
+          .checklist-report-panel .report-actions {
+            order: 1;
+            margin: 0 0 14px;
+          }
+
+          .checklist-report-panel .report-editor {
+            order: 2;
+          }
+
+          .checklist-report-panel [data-checklist-status] {
+            order: 3;
+          }
         }
 
         [hidden] {
@@ -970,6 +1010,15 @@ class AphReportGenerator extends HTMLElement {
 
           .output {
             position: static;
+          }
+
+          .report-output-actions {
+            display: none;
+          }
+
+          .report-form-actions,
+          .digital-book-form > .actions {
+            display: flex;
           }
 
           .report-editor {
@@ -1209,6 +1258,10 @@ class AphReportGenerator extends HTMLElement {
       this.generateReport();
     });
 
+    this.shadowRoot.querySelectorAll(".report-output-actions [data-generate]").forEach((button) => {
+      button.addEventListener("click", () => this.generateReport());
+    });
+
     this.shadowRoot.querySelectorAll("[data-copy]").forEach((button) => {
       button.addEventListener("click", () => this.copyReport());
     });
@@ -1225,7 +1278,9 @@ class AphReportGenerator extends HTMLElement {
       this.storage.saveForm(this.collectFormData());
     });
 
-    this.shadowRoot.querySelector("[data-clear]")?.addEventListener("click", () => this.clearForm());
+    this.shadowRoot.querySelectorAll("[data-clear]").forEach((button) => {
+      button.addEventListener("click", () => this.clearForm());
+    });
   }
 
   bindViewEvents() {
@@ -1234,6 +1289,7 @@ class AphReportGenerator extends HTMLElement {
         this.setActiveView(event.currentTarget.dataset.viewTarget);
       });
     });
+    this.updateViewportHeight();
   }
 
   bindTopButtonEvents() {
@@ -1453,21 +1509,25 @@ class AphReportGenerator extends HTMLElement {
       this.digitalBookState.report = event.currentTarget.value;
       this.storage.saveDigitalBook(this.digitalBookState);
     });
-    this.shadowRoot.querySelector("[data-digital-book-generate]")?.addEventListener("click", () => this.generateDigitalBookReport());
-    this.shadowRoot.querySelector("[data-digital-book-copy]")?.addEventListener("click", () => {
-      const output = this.shadowRoot.querySelector("[data-digital-book-output]");
-      this.copyText(
-        output?.value || "",
-        "Livro Digital copiado.",
-        "Nenhum relatório para copiar.",
-        "[data-digital-book-status]"
-      );
+    this.shadowRoot.querySelectorAll("[data-digital-book-generate]").forEach((button) => {
+      button.addEventListener("click", () => this.generateDigitalBookReport());
     });
-    this.shadowRoot.querySelector("[data-digital-book-whatsapp]")?.addEventListener("click", () => {
+    this.shadowRoot.querySelectorAll("[data-digital-book-copy]").forEach((button) => {
+      const output = this.shadowRoot.querySelector("[data-digital-book-output]");
+      button.addEventListener("click", () => this.copyText(
+          output?.value || "",
+          "Livro Digital copiado.",
+          "Nenhum relatório para copiar.",
+          "[data-digital-book-status]"
+        ));
+    });
+    this.shadowRoot.querySelectorAll("[data-digital-book-whatsapp]").forEach((button) => {
+      button.addEventListener("click", () => {
       const output = this.shadowRoot.querySelector("[data-digital-book-output]");
       const report = output?.value || buildDigitalBookReport(this.digitalBookState);
       const url = `https://wa.me/5548992106013?text=${encodeURIComponent(report)}`;
       window.open(url, "_blank");
+      });
     });
     this.updateDigitalBookConditionalFields();
   }
@@ -1505,6 +1565,7 @@ class AphReportGenerator extends HTMLElement {
       const value = checked?.value ?? form.querySelector(`[name="${CSS.escape(field)}"]`)?.value ?? "";
       container.hidden = value !== container.dataset.bookConditionValue;
     });
+    this.updateViewportHeight();
   }
 
   addDigitalBookRecord(listName) {
@@ -1516,6 +1577,8 @@ class AphReportGenerator extends HTMLElement {
     this.renderDigitalBook();
     const records = this.shadowRoot.querySelectorAll(`[data-book-record="${listName}"]`);
     records[records.length - 1]?.querySelector("[data-book-record-field]")?.focus();
+    this.observeViewportContent();
+    this.updateViewportHeight();
   }
 
   generateDigitalBookReport() {
@@ -1535,6 +1598,8 @@ class AphReportGenerator extends HTMLElement {
     next.innerHTML = digitalBookTemplate(this.digitalBookState);
     panel.replaceWith(next.firstElementChild);
     this.bindDigitalBookEvents();
+    this.observeViewportContent();
+    this.updateViewportHeight();
   }
 
   setDigitalBookStatus(message, type = "") {
@@ -1556,6 +1621,48 @@ class AphReportGenerator extends HTMLElement {
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
+    this.updateViewportHeight();
+  }
+
+  observeViewportContent() {
+    this.viewportContentObserver?.disconnect();
+    if (typeof ResizeObserver !== "function") return;
+
+    const viewport = this.shadowRoot.querySelector("[data-viewport]");
+    if (!viewport) return;
+    this.viewportContentObserver = new ResizeObserver(() => this.updateViewportHeight());
+    viewport.querySelectorAll(".panels > .panel, .checklist-category-panel").forEach((panel) => {
+      this.viewportContentObserver.observe(panel);
+    });
+  }
+
+  updateViewportHeight() {
+    const viewport = this.shadowRoot.querySelector("[data-viewport]");
+    if (!viewport) return;
+
+    const panelSelector = {
+      report: ".panel--report",
+      book: ".panel--digital-book",
+      vtr: '.panel--checklist[data-checklist-kind="vtr"]',
+      almox: '.panel--checklist[data-checklist-kind="almox"]'
+    }[this.activeView];
+    const activePanel = panelSelector ? viewport.querySelector(panelSelector) : null;
+    if (!activePanel) return;
+
+    const categoryPanels = activePanel.querySelector(".checklist-category-panels");
+    if (categoryPanels) {
+      const { state } = this.getChecklistContext(this.activeView);
+      const activeCategory = [...categoryPanels.children].find((panel) => panel.dataset.checklistCategory === state.activeCategory);
+      if (activeCategory) {
+        const categoryHeight = Math.ceil(activeCategory.getBoundingClientRect().height);
+        categoryPanels.style.height = `${categoryHeight}px`;
+      }
+    }
+
+    const height = Math.ceil(activePanel.getBoundingClientRect().height);
+    if (height > 0 && viewport.style.height !== `${height}px`) {
+      viewport.style.height = `${height}px`;
+    }
   }
 
   setActiveChecklistCategory(kind, categoryId) {
@@ -1631,6 +1738,8 @@ class AphReportGenerator extends HTMLElement {
     next.innerHTML = checklistTemplate(state, profile);
     checklistRoot.replaceWith(next.firstElementChild);
     this.bindChecklistEvents(kind);
+    this.observeViewportContent();
+    this.updateViewportHeight();
   }
 
   updateConditionalFields() {
@@ -1649,6 +1758,7 @@ class AphReportGenerator extends HTMLElement {
     }
     const registryLabel = this.shadowRoot.querySelector("[data-registry-label]");
     if (registryLabel) registryLabel.textContent = getRegistryLabel(data.receiverRole);
+    this.updateViewportHeight();
   }
 
   ensureDescriptionPrefix(field) {
@@ -1746,6 +1856,8 @@ class AphReportGenerator extends HTMLElement {
     this.render();
     this.bindAllEvents();
     this.updateConditionalFields();
+    this.observeViewportContent();
+    this.updateViewportHeight();
     this.setStatus("Formulário limpo.", "ok");
   }
 

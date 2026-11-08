@@ -56,6 +56,11 @@ export function digitalBookTemplate(state) {
               <h2>Livro Digital gerado</h2>
             </div>
           </div>
+          <div class="report-actions report-output-actions">
+            <button type="button" data-digital-book-generate>Gerar relatório</button>
+            <button type="button" class="secondary" data-digital-book-copy>Copiar relatório</button>
+            <button type="button" class="secondary" data-digital-book-whatsapp>Enviar para WhatsApp</button>
+          </div>
           <textarea class="report-editor" data-digital-book-output aria-label="Livro Digital gerado editável">${escapeHtml(state.report || "")}</textarea>
           <p class="status" data-digital-book-status role="status" aria-live="polite"></p>
         </aside>
@@ -65,13 +70,12 @@ export function digitalBookTemplate(state) {
 }
 
 export function buildDigitalBookReport(state) {
-  const lines = [
-    "*LIVRO DIGITAL*"
-  ];
+  const sections = ["*LIVRO DIGITAL*"];
 
   for (const section of DIGITAL_BOOK_DATA.sections) {
+    const lines = [];
     if (section.reportHeading) {
-      lines.push("", `*${section.reportHeading}:*`);
+      lines.push(`*${section.reportHeading}:*`);
     }
 
     for (const field of section.fields) {
@@ -82,9 +86,10 @@ export function buildDigitalBookReport(state) {
     if (section.observation && String(state[section.observation.name] || "").trim()) {
       lines.push(`- ${section.observation.label}: ${String(state[section.observation.name]).trim()}`);
     }
+    if (lines.length) sections.push(lines.join("\n"));
   }
 
-  return lines.join("\n").trim();
+  return sections.join("\n\n").trim();
 }
 
 function createScalarDefaults() {
@@ -237,7 +242,7 @@ function appendReportField(lines, field, value) {
   } else if (field.reportLayout === "inline") {
     lines.push(`*${label}:* ${formatValue(value)}`);
   } else {
-    lines.push(`- ${label}: ${formatValue(value)}`);
+    lines.push(`- ${label}: ${formatReportValue(field, value)}`);
   }
 }
 
@@ -263,9 +268,14 @@ function appendRecordReport(lines, listName, records) {
   for (const [index, record] of records.entries()) {
     lines.push(`- ${definition.reportTitle} ${index + 1}:`);
     for (const field of definition.fields) {
-      lines.push(`  - ${field.label}: ${formatValue(record[field.name])}`);
+      lines.push(`  - ${field.label}: ${formatReportValue(field, record[field.name])}`);
     }
   }
+}
+
+function formatReportValue(field, value) {
+  const text = String(value || "").trim();
+  return field.reportValues?.[text] || formatValue(value);
 }
 
 function formatValue(value) {

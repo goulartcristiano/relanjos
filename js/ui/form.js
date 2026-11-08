@@ -7,7 +7,7 @@ import {
   selectField,
   textareaField
 } from "./fields.js?v=20260701-16";
-import { formButtonsTemplate } from "./buttons.js?v=20260629-7";
+import { formButtonsTemplate } from "./buttons.js?v=20261108-3";
 import { escapeAttr } from "./html.js?v=20260629-7";
 
 const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];

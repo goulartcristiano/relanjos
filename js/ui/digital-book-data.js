@@ -40,7 +40,7 @@ export const DIGITAL_BOOK_DATA = {
     {
       title: "4. Bafômetro",
       fields: [
-        { name: "breathalyzerStatus", label: "Bafômetro realizado?", type: "radio", options: ["Realizado", "Não Realizado"], reportLayout: "inline", reportLabel: "Bafômetro" }
+        { name: "breathalyzerStatus", label: "Bafômetro realizado?", type: "radio", options: ["Realizado", "Não Realizado"], reportLayout: "bullet", reportLabel: "Status" }
       ],
       content: [
         {
@@ -57,29 +57,29 @@ export const DIGITAL_BOOK_DATA = {
         }
       ],
       observation: { name: "breathalyzerObservation", label: "Observação do bafômetro" },
-      reportHeading: null
+      reportHeading: "Bafômetro"
     },
     {
       title: "5. Ocorrências",
       fields: [
-        { name: "occurrenceStatus", label: "Houve ocorrência?", type: "radio", options: ["Sim", "Não"], reportLayout: "inline", reportLabel: "Ocorrência" }
+        { name: "occurrenceStatus", label: "Houve ocorrência?", type: "radio", options: ["Sim", "Não"], reportLayout: "bullet" }
       ],
       content: [
         { type: "condition", field: "occurrenceStatus", value: "Sim", items: [{ type: "records", list: "occurrences" }] }
       ],
       observation: { name: "occurrenceObservation", label: "Observação das ocorrências" },
-      reportHeading: null
+      reportHeading: "Ocorrência"
     },
     {
       title: "6. Alterações",
       fields: [
-        { name: "changesStatus", label: "Houve alterações?", type: "radio", options: ["Sim", "Não"], reportLayout: "inline", reportLabel: "Alterações" }
+        { name: "changesStatus", label: "Houve alterações?", type: "radio", options: ["Sim", "Não"], reportLayout: "bullet" }
       ],
       content: [
         { type: "condition", field: "changesStatus", value: "Sim", items: [{ type: "records", list: "changes" }] }
       ],
       observation: { name: "changesObservation", label: "Observação das alterações" },
-      reportHeading: null
+      reportHeading: "Alterações"
     }
   ],
   records: {
@@ -111,8 +111,8 @@ export const DIGITAL_BOOK_DATA = {
         { name: "victimName", label: "Nome da vítima", type: "text" },
         { name: "victimRole", label: "Função", type: "text" },
         { name: "victimCompany", label: "Empresa", type: "text" },
-        { name: "transport", label: "Transporte", type: "select", options: ["Sim", "Recusou"] },
-        { name: "summary", label: "Resumo", type: "text" }
+        { name: "transport", label: "Transporte", type: "select", options: ["Sim", "Recusou"], reportValues: { Sim: "Encaminhado ao HSC.", Recusou: "Recusou transporte" } },
+        { name: "summary", label: "Principal queixa", type: "text" }
       ]
     },
     changes: {

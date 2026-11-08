@@ -1,8 +1,8 @@
-import { formTemplate } from "./form.js?v=20260701-16";
+import { formTemplate } from "./form.js?v=20261108-3";
 import { headerTemplate } from "./header.js?v=20261108-1";
-import { outputTemplate } from "./output.js?v=20260629-7";
+import { outputTemplate } from "./output.js?v=20261108-3";
 import { checklistTemplate } from "./checklist.js?v=20260701-15";
-import { digitalBookTemplate } from "./digital-book.js?v=20261108-2";
+import { digitalBookTemplate } from "./digital-book.js?v=20261108-3";
 
 export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistState, digitalBookState, activeView = "report") {
   return `
