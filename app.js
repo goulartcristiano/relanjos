@@ -1,6 +1,6 @@
 import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
-import { AphStorage } from "./js/storage.js?v=20261008-1";
+import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
 import { layoutTemplate } from "./js/ui/layout.js?v=20261108-3";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
@@ -32,11 +32,11 @@ class AphReportGenerator extends HTMLElement {
     this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
     this.digitalBookState = createInitialDigitalBookState();
     this.activeView = "report";
-    this.checklistResetInterval = null;
+    this.shiftResetInterval = null;
     this.viewportContentObserver = null;
     this.handleViewportResize = () => this.updateViewportHeight();
-    this.handleChecklistResetVisibility = () => {
-      if (!document.hidden) this.applyChecklistShiftReset();
+    this.handleShiftResetVisibility = () => {
+      if (!document.hidden) this.applyOperationalShiftReset();
     };
   }
 
@@ -48,20 +48,20 @@ class AphReportGenerator extends HTMLElement {
     window.addEventListener("resize", this.handleViewportResize);
     this.observeViewportContent();
     this.updateViewportHeight();
-    if (this.checklistResetInterval) window.clearInterval(this.checklistResetInterval);
-    this.checklistResetInterval = window.setInterval(() => this.applyChecklistShiftReset(), 30000);
-    document.addEventListener("visibilitychange", this.handleChecklistResetVisibility);
+    if (this.shiftResetInterval) window.clearInterval(this.shiftResetInterval);
+    this.shiftResetInterval = window.setInterval(() => this.applyOperationalShiftReset(), 30000);
+    document.addEventListener("visibilitychange", this.handleShiftResetVisibility);
   }
 
   disconnectedCallback() {
-    if (this.checklistResetInterval) {
-      window.clearInterval(this.checklistResetInterval);
-      this.checklistResetInterval = null;
+    if (this.shiftResetInterval) {
+      window.clearInterval(this.shiftResetInterval);
+      this.shiftResetInterval = null;
     }
     window.removeEventListener("resize", this.handleViewportResize);
     this.viewportContentObserver?.disconnect();
     this.viewportContentObserver = null;
-    document.removeEventListener("visibilitychange", this.handleChecklistResetVisibility);
+    document.removeEventListener("visibilitychange", this.handleShiftResetVisibility);
   }
 
   getInitialReportState() {
@@ -116,21 +116,26 @@ class AphReportGenerator extends HTMLElement {
   }
 
   loadState() {
-    this.applyChecklistShiftReset(false);
+    this.applyOperationalShiftReset(false);
     this.reportState = this.storage.loadForm(this.getInitialReportState());
     this.vtrChecklistState = this.storage.loadChecklist(this.vtrChecklistState, CHECKLIST_CATEGORIES);
     this.almoxChecklistState = this.storage.loadAlmoxChecklist(this.almoxChecklistState, ALMOX_CHECKLIST_CATEGORIES);
     this.digitalBookState = normalizeDigitalBookState(this.storage.loadDigitalBook(this.digitalBookState));
   }
 
-  applyChecklistShiftReset(render = true) {
-    if (!this.storage.clearChecklistsAtShiftIfDue()) return;
+  applyOperationalShiftReset(render = true) {
+    if (!this.storage.clearOperationalDataAtShiftIfDue()) return;
 
     this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
     this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
+    this.reportState = this.getInitialReportState();
+    this.digitalBookState = createInitialDigitalBookState();
     if (render) {
-      this.renderChecklist("vtr");
-      this.renderChecklist("almox");
+      this.render();
+      this.bindAllEvents();
+      this.updateConditionalFields();
+      this.observeViewportContent();
+      this.updateViewportHeight();
     }
   }
 

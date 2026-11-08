@@ -1,6 +1,6 @@
 import { buildChecklistSignature, normalizeChecklistState } from "./ui/checklist-data.js?v=20260701-12";
 
-const CHECKLIST_SHIFT_RESET_KEY = "aph-checklist-last-shift-reset-v1";
+const SHIFT_RESET_KEY = "aph-checklist-last-shift-reset-v1";
 const CHECKLIST_TIME_ZONE = "America/Sao_Paulo";
 
 export class AphStorage {
@@ -81,14 +81,16 @@ export class AphStorage {
     localStorage.setItem(this.digitalBookKey, JSON.stringify(data));
   }
 
-  clearChecklistsAtShiftIfDue(now = new Date()) {
+  clearOperationalDataAtShiftIfDue(now = new Date()) {
     const currentShift = getLatestChecklistShift(now);
-    const lastResetShift = localStorage.getItem(CHECKLIST_SHIFT_RESET_KEY);
+    const lastResetShift = localStorage.getItem(SHIFT_RESET_KEY);
     if (lastResetShift && currentShift <= lastResetShift) return false;
 
     this.clearChecklist();
     this.clearAlmoxChecklist();
-    localStorage.setItem(CHECKLIST_SHIFT_RESET_KEY, currentShift);
+    this.clearForm();
+    localStorage.removeItem(this.digitalBookKey);
+    localStorage.setItem(SHIFT_RESET_KEY, currentShift);
     return true;
   }
 
