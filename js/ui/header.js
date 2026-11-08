@@ -1,4 +1,4 @@
-import { viewButtonsTemplate } from "./buttons.js?v=20260701-4";
+import { viewButtonsTemplate } from "./buttons.js?v=20261108-1";
 
 export function headerTemplate(activeView = "report") {
   return `

@@ -1,9 +1,10 @@
 import { formTemplate } from "./form.js?v=20260701-16";
-import { headerTemplate } from "./header.js?v=20260701-4";
+import { headerTemplate } from "./header.js?v=20261108-1";
 import { outputTemplate } from "./output.js?v=20260629-7";
 import { checklistTemplate } from "./checklist.js?v=20260701-15";
+import { digitalBookTemplate } from "./digital-book.js?v=20261108-1";
 
-export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistState, activeView = "report") {
+export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistState, digitalBookState, activeView = "report") {
   return `
     <main class="shell" data-shell data-active-view="${activeView}">
       ${headerTemplate(activeView)}
@@ -21,6 +22,7 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
               ${outputTemplate(reportState)}
             </div>
           </section>
+          ${digitalBookTemplate(digitalBookState)}
           ${checklistTemplate(vtrChecklistState, { kind: "vtr", title: "Checklist VTR", subtitle: "Confira os itens por categoria e gere o relatório de faltantes.", detailLabel: "Observação", detailButtonLabel: "Add observação", detailInputType: "textarea" })}
           ${checklistTemplate(almoxChecklistState, { kind: "almox", title: "Checklist Almoxarifado", subtitle: "Confira os itens e registre a validade mais próxima.", detailLabel: "Validade mais próxima", detailButtonLabel: "Add validade", detailInputType: "date" })}
         </div>

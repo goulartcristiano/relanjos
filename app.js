@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261008-1";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20260701-20";
+import { layoutTemplate } from "./js/ui/layout.js?v=20261108-1";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -14,6 +14,12 @@ import {
   CHECKLIST_PROFILES
 } from "./js/ui/checklist-data.js?v=20260701-12";
 import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-15";
+import {
+  buildDigitalBookReport,
+  createInitialDigitalBookState,
+  digitalBookTemplate,
+  normalizeDigitalBookState
+} from "./js/ui/digital-book.js?v=20261108-1";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -23,6 +29,7 @@ class AphReportGenerator extends HTMLElement {
     this.reportState = this.getInitialReportState();
     this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
     this.almoxChecklistState = createInitialChecklistState(ALMOX_CHECKLIST_CATEGORIES);
+    this.digitalBookState = createInitialDigitalBookState();
     this.activeView = "report";
     this.checklistResetInterval = null;
     this.handleChecklistResetVisibility = () => {
@@ -104,6 +111,7 @@ class AphReportGenerator extends HTMLElement {
     this.reportState = this.storage.loadForm(this.getInitialReportState());
     this.vtrChecklistState = this.storage.loadChecklist(this.vtrChecklistState, CHECKLIST_CATEGORIES);
     this.almoxChecklistState = this.storage.loadAlmoxChecklist(this.almoxChecklistState, ALMOX_CHECKLIST_CATEGORIES);
+    this.digitalBookState = normalizeDigitalBookState(this.storage.loadDigitalBook(this.digitalBookState));
   }
 
   applyChecklistShiftReset(render = true) {
@@ -238,6 +246,7 @@ class AphReportGenerator extends HTMLElement {
         }
 
         .shell[data-active-view="report"] .checklist-top-fab,
+        .shell[data-active-view="book"] .checklist-top-fab,
         .shell[data-active-view="vtr"] .checklist-top-fab,
         .shell[data-active-view="almox"] .checklist-top-fab {
           display: flex;
@@ -245,23 +254,27 @@ class AphReportGenerator extends HTMLElement {
 
         .panels {
           display: flex;
-          width: 300%;
+          width: 400%;
           transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
           will-change: transform;
         }
 
         .panel {
-          width: 33.333333%;
-          min-width: 33.333333%;
+          width: 25%;
+          min-width: 25%;
           padding: 0 1px;
         }
 
+        .viewport[data-active-view="book"] .panels {
+          transform: translateX(-25%);
+        }
+
         .viewport[data-active-view="vtr"] .panels {
-          transform: translateX(-33.333333%);
+          transform: translateX(-50%);
         }
 
         .viewport[data-active-view="almox"] .panels {
-          transform: translateX(-66.666667%);
+          transform: translateX(-75%);
         }
 
         .grid {
@@ -269,6 +282,49 @@ class AphReportGenerator extends HTMLElement {
           grid-template-columns: minmax(0, 1.06fr) minmax(330px, 0.72fr);
           gap: 18px;
           align-items: start;
+        }
+
+        .digital-book-form {
+          min-width: 0;
+        }
+
+        .digital-book-choice {
+          min-width: 0;
+          margin: 0 0 12px;
+          padding: 0;
+          border: 0;
+        }
+
+        .digital-book-choice legend {
+          margin-bottom: 6px;
+          color: var(--ink);
+          font-size: 0.92rem;
+          font-weight: 700;
+        }
+
+        .digital-book-record-list {
+          display: grid;
+          gap: 12px;
+          margin: 12px 0;
+        }
+
+        .digital-book-record {
+          min-width: 0;
+          margin: 0;
+          padding: 14px;
+          border: 1px solid var(--line);
+          border-radius: 8px;
+        }
+
+        .digital-book-record legend {
+          padding: 0 6px;
+          color: var(--ink);
+          font-weight: 800;
+        }
+
+        .digital-book-add,
+        .digital-book-remove {
+          margin-top: 10px;
         }
 
         .report-head {
@@ -1084,7 +1140,7 @@ class AphReportGenerator extends HTMLElement {
         }
       </style>
 
-      ${layoutTemplate(this.reportState, this.vtrChecklistState, this.almoxChecklistState, this.activeView)}
+      ${layoutTemplate(this.reportState, this.vtrChecklistState, this.almoxChecklistState, this.digitalBookState, this.activeView)}
     `;
   }
 
@@ -1094,6 +1150,7 @@ class AphReportGenerator extends HTMLElement {
     this.bindTopButtonEvents();
     this.bindChecklistEvents("vtr");
     this.bindChecklistEvents("almox");
+    this.bindDigitalBookEvents();
   }
 
   bindReportEvents() {
@@ -1315,6 +1372,204 @@ class AphReportGenerator extends HTMLElement {
     });
   }
 
+  bindDigitalBookEvents() {
+    const form = this.shadowRoot.querySelector("[data-digital-book-form]");
+    if (!form) return;
+
+    form.addEventListener("submit", (event) => event.preventDefault());
+    form.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target.matches("[data-date-visible]")) {
+        const masked = applyBrazilDateMask(target.value);
+        if (masked !== target.value) target.value = masked;
+        const picker = target.closest(".date-shell")?.querySelector("[data-date-picker]");
+        if (picker) picker.value = toDateInputValue(target.value);
+      }
+      this.saveDigitalBookState();
+      this.updateDigitalBookConditionalFields();
+    });
+    form.addEventListener("change", (event) => {
+      const target = event.target;
+      if (target.matches("[data-date-picker]")) {
+        const visible = target.closest(".date-shell")?.querySelector("[data-date-visible]");
+        if (visible) visible.value = toBrazilDateDisplay(target.value);
+      }
+      this.saveDigitalBookState();
+      this.updateDigitalBookConditionalFields();
+    });
+    form.addEventListener("click", (event) => {
+      const target = event.target.closest("button");
+      if (!target) return;
+
+      if (target.matches("[data-date-open]")) {
+        const pickerId = target.dataset.target;
+        const picker = form.querySelector(`#${CSS.escape(pickerId)}`);
+        if (!picker) return;
+        if (typeof picker.showPicker === "function") picker.showPicker();
+        else picker.click();
+        return;
+      }
+
+      const listName = target.dataset.bookAdd;
+      if (listName) {
+        this.saveDigitalBookState();
+        this.addDigitalBookRecord(listName);
+        return;
+      }
+
+      if (target.hasAttribute("data-book-remove")) {
+        const record = target.closest("[data-book-record]");
+        const list = record?.dataset.bookRecord;
+        if (!record || !list) return;
+        this.saveDigitalBookState();
+        const index = [...form.querySelectorAll(`[data-book-record="${list}"]`)].indexOf(record);
+        if (index < 0) return;
+        this.digitalBookState[list].splice(index, 1);
+        this.renderDigitalBook();
+        return;
+      }
+
+      const observationName = target.dataset.bookObservationToggle;
+      if (observationName) {
+        const container = form.querySelector(`[data-book-observation-field="${CSS.escape(observationName)}"]`);
+        const field = container?.querySelector("textarea");
+        if (!container || !field) return;
+        container.hidden = !container.hidden;
+        if (!container.hidden) {
+          target.textContent = "Remover observação";
+          target.setAttribute("aria-expanded", "true");
+          field.focus();
+        } else {
+          field.value = "";
+          target.textContent = "Add observação";
+          target.setAttribute("aria-expanded", "false");
+        }
+        this.saveDigitalBookState();
+      }
+    });
+
+    this.shadowRoot.querySelector("[data-digital-book-output]")?.addEventListener("input", (event) => {
+      this.digitalBookState.report = event.currentTarget.value;
+      this.storage.saveDigitalBook(this.digitalBookState);
+    });
+    this.shadowRoot.querySelector("[data-digital-book-generate]")?.addEventListener("click", () => this.generateDigitalBookReport());
+    this.shadowRoot.querySelector("[data-digital-book-copy]")?.addEventListener("click", () => {
+      const output = this.shadowRoot.querySelector("[data-digital-book-output]");
+      this.copyText(
+        output?.value || "",
+        "Livro Digital copiado.",
+        "Nenhum relatório para copiar.",
+        "[data-digital-book-status]"
+      );
+    });
+    this.shadowRoot.querySelector("[data-digital-book-whatsapp]")?.addEventListener("click", () => {
+      const output = this.shadowRoot.querySelector("[data-digital-book-output]");
+      const report = output?.value || buildDigitalBookReport(this.digitalBookState);
+      const url = `https://wa.me/5548992106013?text=${encodeURIComponent(report)}`;
+      window.open(url, "_blank");
+    });
+    this.updateDigitalBookConditionalFields();
+  }
+
+  saveDigitalBookState() {
+    const form = this.shadowRoot.querySelector("[data-digital-book-form]");
+    if (!form) return;
+
+    const formData = new FormData(form);
+    const state = { ...this.digitalBookState };
+    const fields = [
+      "date",
+      "base",
+      "shift",
+      "vtr",
+      "odometer",
+      "driverRescuer",
+      "rescuer",
+      "teamObservation",
+      "checklistVtr",
+      "checklistAph",
+      "checklistAlmox",
+      "checklistObservation",
+      "breathalyzerStatus",
+      "tpaCount",
+      "breathalyzerRefusal",
+      "breathalyzerPositive",
+      "breathalyzerObservation",
+      "occurrenceStatus",
+      "occurrenceObservation",
+      "changesStatus",
+      "changesObservation"
+    ];
+    for (const field of fields) {
+      state[field] = formData.get(field) || "";
+    }
+
+    for (const listName of ["refusalTpas", "positiveTpas", "occurrences", "changes"]) {
+      state[listName] = [...form.querySelectorAll(`[data-book-record="${listName}"]`)].map((record) => {
+        const values = {};
+        record.querySelectorAll("[data-book-record-field]").forEach((field) => {
+          values[field.dataset.bookRecordField] = field.value;
+        });
+        return values;
+      });
+    }
+
+    this.digitalBookState = normalizeDigitalBookState(state);
+    this.storage.saveDigitalBook(this.digitalBookState);
+  }
+
+  updateDigitalBookConditionalFields() {
+    const form = this.shadowRoot.querySelector("[data-digital-book-form]");
+    if (!form) return;
+    const state = this.digitalBookState;
+    form.querySelector('[data-book-condition="breathalyzer"]').hidden = state.breathalyzerStatus !== "Realizado";
+    form.querySelector('[data-book-condition="refusal-tpas"]').hidden = state.breathalyzerRefusal !== "Sim";
+    form.querySelector('[data-book-condition="positive-tpas"]').hidden = state.breathalyzerPositive !== "Sim";
+    form.querySelector('[data-book-condition="occurrences"]').hidden = state.occurrenceStatus !== "Sim";
+    form.querySelector('[data-book-condition="changes"]').hidden = state.changesStatus !== "Sim";
+  }
+
+  addDigitalBookRecord(listName) {
+    const record = {
+      refusalTpas: { name: "", role: "" },
+      positiveTpas: { name: "", role: "" },
+      occurrences: { location: "", type: "", victimName: "", transport: "", summary: "" },
+      changes: { description: "" }
+    }[listName];
+    if (!record || !Array.isArray(this.digitalBookState[listName])) return;
+    this.digitalBookState[listName].push(record);
+    this.storage.saveDigitalBook(this.digitalBookState);
+    this.renderDigitalBook();
+    const records = this.shadowRoot.querySelectorAll(`[data-book-record="${listName}"]`);
+    records[records.length - 1]?.querySelector("[data-book-record-field]")?.focus();
+  }
+
+  generateDigitalBookReport() {
+    this.saveDigitalBookState();
+    const report = buildDigitalBookReport(this.digitalBookState);
+    const output = this.shadowRoot.querySelector("[data-digital-book-output]");
+    if (output) output.value = report;
+    this.digitalBookState.report = report;
+    this.storage.saveDigitalBook(this.digitalBookState);
+    this.setDigitalBookStatus("Livro Digital gerado.", "ok");
+  }
+
+  renderDigitalBook() {
+    const panel = this.shadowRoot.querySelector(".panel--digital-book");
+    if (!panel) return;
+    const next = document.createElement("div");
+    next.innerHTML = digitalBookTemplate(this.digitalBookState);
+    panel.replaceWith(next.firstElementChild);
+    this.bindDigitalBookEvents();
+  }
+
+  setDigitalBookStatus(message, type = "") {
+    const status = this.shadowRoot.querySelector("[data-digital-book-status]");
+    if (!status) return;
+    status.textContent = message;
+    status.className = `status ${type}`.trim();
+  }
+
   setActiveView(view) {
     if (!view || this.activeView === view) return;
     this.activeView = view;
@@ -1493,16 +1748,16 @@ class AphReportGenerator extends HTMLElement {
     this.shadowRoot.querySelector(`[name="${errors[0].field}"]`)?.focus();
   }
 
-  async copyText(text, successMessage, errorMessage) {
+  async copyText(text, successMessage, errorMessage, statusSelector = "[data-status]") {
     if (!text || !text.trim()) {
-      this.setStatus(errorMessage, "error");
+      this.setStatus(errorMessage, "error", statusSelector);
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
-      this.setStatus(successMessage, "ok");
+      this.setStatus(successMessage, "ok", statusSelector);
     } catch {
-      this.setStatus("Falha ao copiar texto.", "error");
+      this.setStatus("Falha ao copiar texto.", "error", statusSelector);
     }
   }
 
@@ -1520,8 +1775,8 @@ class AphReportGenerator extends HTMLElement {
     this.setStatus("Formulário limpo.", "ok");
   }
 
-  setStatus(message, type = "") {
-    const status = this.shadowRoot.querySelector("[data-status]");
+  setStatus(message, type = "", selector = "[data-status]") {
+    const status = this.shadowRoot.querySelector(selector);
     if (!status) return;
     status.textContent = message;
     status.className = `status ${type}`.trim();

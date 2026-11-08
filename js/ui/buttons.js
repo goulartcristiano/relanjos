@@ -25,6 +25,14 @@ export function viewButtonsTemplate(activeView = "report") {
       >
         Checklist Almoxarifado
       </button>
+      <button
+        type="button"
+        class="secondary view-button ${activeView === "book" ? "active" : ""}"
+        data-view-target="book"
+        aria-pressed="${activeView === "book"}"
+      >
+        Livro Digital
+      </button>
     </div>
   `;
 }

@@ -5,6 +5,7 @@ Aplicação web local para geração de relatórios técnicos de Atendimento Pr�
 - **Relatório APH**
 - **Checklist VTR**
 - **Checklist Almoxarifado**
+- **Livro Digital**
 
 Tudo funciona no navegador, sem IA e sem backend. Os dados ficam salvos no próprio dispositivo via `localStorage`.
 
@@ -27,6 +28,8 @@ A aplicação foi pensada para equipes de socorro em área portuária. O fluxo p
 - Dois checklists operacionais:
   - **Checklist VTR**
   - **Checklist Almoxarifado**
+- Livro Digital para registrar turno, equipe, checklists enviados, bafômetro, ocorrências e alterações
+- Geração, edição, cópia e envio do Livro Digital pelo WhatsApp
 - Navegação por abas com slide horizontal
 - Campos condicionais conforme contexto do atendimento
 - Campos de data amigáveis para celular, com máscara `dd/mm/aaaa`
@@ -74,6 +77,14 @@ A aplicação foi pensada para equipes de socorro em área portuária. O fluxo p
    - seletor de data, quando disponível no navegador
 5. Gere o relatório de faltantes e validades quando quiser.
 
+### 4. Livro Digital
+
+1. Abra a aba **Livro Digital** no topo.
+2. Preencha os dados do turno e da equipe.
+3. Registre a situação dos checklists, do bafômetro, das ocorrências e das alterações.
+4. Use os botões de adicionar para registrar cada TPA, ocorrência ou alteração.
+5. Clique em **Gerar relatório**, revise o texto e copie ou envie pelo WhatsApp.
+
 ## Regras importantes do relatório APH
 
 - O relatório é montado localmente.
@@ -89,6 +100,7 @@ A aplicação foi pensada para equipes de socorro em área portuária. O fluxo p
 
 - Os itens são salvos por navegador/dispositivo.
 - Cada checklist mantém seu próprio estado.
+- O Livro Digital mantém seus dados e o último texto gerado separadamente do relatório APH.
 - Os checklists VTR e Almoxarifado são limpos automaticamente às 6h30 e às 18h30, no horário de Brasília (`America/Sao_Paulo`). A limpeza é verificada ao abrir a aplicação e enquanto ela permanece aberta.
 - Se a estrutura da lista mudar no código, o sistema valida a assinatura estrutural e evita reaproveitar estado antigo incompatível.
 - O relatório dos checklists mostra apenas:
@@ -145,6 +157,7 @@ http://localhost:8001/
 - `js/ui/form.js` renderiza o formulário principal.
 - `js/ui/checklist.js` renderiza os checklists e seus relatórios.
 - `js/ui/checklist-data.js` concentra os itens, quantidades e regras dos checklists.
+- `js/ui/digital-book.js` renderiza e formata os registros do Livro Digital.
 - `js/ui/date.js` centraliza máscara e conversão de datas.
 - `js/storage.js` salva e carrega dados do navegador.
 - `js/report-utils.js` reúne funções auxiliares de formatação e regras.

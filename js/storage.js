@@ -8,6 +8,7 @@ export class AphStorage {
     this.formKey = formKey;
     this.checklistKey = checklistKey;
     this.almoxChecklistKey = almoxChecklistKey;
+    this.digitalBookKey = "aph-digital-book-v1";
   }
 
   loadForm(defaultState) {
@@ -64,6 +65,20 @@ export class AphStorage {
 
   clearAlmoxChecklist() {
     localStorage.removeItem(this.almoxChecklistKey);
+  }
+
+  loadDigitalBook(defaultState) {
+    try {
+      const saved = localStorage.getItem(this.digitalBookKey);
+      return saved ? { ...defaultState, ...JSON.parse(saved) } : defaultState;
+    } catch {
+      localStorage.removeItem(this.digitalBookKey);
+      return defaultState;
+    }
+  }
+
+  saveDigitalBook(data) {
+    localStorage.setItem(this.digitalBookKey, JSON.stringify(data));
   }
 
   clearChecklistsAtShiftIfDue(now = new Date()) {
