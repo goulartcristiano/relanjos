@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261008-1";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20261108-1";
+import { layoutTemplate } from "./js/ui/layout.js?v=20261108-2";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -19,7 +19,8 @@ import {
   createInitialDigitalBookState,
   digitalBookTemplate,
   normalizeDigitalBookState
-} from "./js/ui/digital-book.js?v=20261108-1";
+} from "./js/ui/digital-book.js?v=20261108-2";
+import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./js/ui/digital-book-data.js?v=20261108-2";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
@@ -1477,39 +1478,16 @@ class AphReportGenerator extends HTMLElement {
 
     const formData = new FormData(form);
     const state = { ...this.digitalBookState };
-    const fields = [
-      "date",
-      "base",
-      "shift",
-      "vtr",
-      "odometer",
-      "driverRescuer",
-      "rescuer",
-      "teamObservation",
-      "checklistVtr",
-      "checklistAph",
-      "checklistAlmox",
-      "checklistObservation",
-      "breathalyzerStatus",
-      "tpaCount",
-      "breathalyzerRefusal",
-      "breathalyzerPositive",
-      "breathalyzerObservation",
-      "occurrenceStatus",
-      "occurrenceObservation",
-      "changesStatus",
-      "changesObservation"
-    ];
-    for (const field of fields) {
+    for (const field of DIGITAL_BOOK_FIELD_NAMES) {
       state[field] = formData.get(field) || "";
     }
 
-    for (const listName of ["refusalTpas", "positiveTpas", "occurrences", "changes"]) {
+    for (const [listName, definition] of Object.entries(DIGITAL_BOOK_DATA.records)) {
       state[listName] = [...form.querySelectorAll(`[data-book-record="${listName}"]`)].map((record) => {
         const values = {};
-        record.querySelectorAll("[data-book-record-field]").forEach((field) => {
-          values[field.dataset.bookRecordField] = field.value;
-        });
+        for (const { name } of definition.fields) {
+          values[name] = record.querySelector(`[data-book-record-field="${CSS.escape(name)}"]`)?.value || "";
+        }
         return values;
       });
     }
@@ -1521,22 +1499,18 @@ class AphReportGenerator extends HTMLElement {
   updateDigitalBookConditionalFields() {
     const form = this.shadowRoot.querySelector("[data-digital-book-form]");
     if (!form) return;
-    const state = this.digitalBookState;
-    form.querySelector('[data-book-condition="breathalyzer"]').hidden = state.breathalyzerStatus !== "Realizado";
-    form.querySelector('[data-book-condition="refusal-tpas"]').hidden = state.breathalyzerRefusal !== "Sim";
-    form.querySelector('[data-book-condition="positive-tpas"]').hidden = state.breathalyzerPositive !== "Sim";
-    form.querySelector('[data-book-condition="occurrences"]').hidden = state.occurrenceStatus !== "Sim";
-    form.querySelector('[data-book-condition="changes"]').hidden = state.changesStatus !== "Sim";
+    form.querySelectorAll("[data-book-condition-field]").forEach((container) => {
+      const field = container.dataset.bookConditionField;
+      const checked = form.querySelector(`[name="${CSS.escape(field)}"]:checked`);
+      const value = checked?.value ?? form.querySelector(`[name="${CSS.escape(field)}"]`)?.value ?? "";
+      container.hidden = value !== container.dataset.bookConditionValue;
+    });
   }
 
   addDigitalBookRecord(listName) {
-    const record = {
-      refusalTpas: { name: "", role: "" },
-      positiveTpas: { name: "", role: "" },
-      occurrences: { location: "", type: "", victimName: "", transport: "", summary: "" },
-      changes: { description: "" }
-    }[listName];
-    if (!record || !Array.isArray(this.digitalBookState[listName])) return;
+    const definition = DIGITAL_BOOK_DATA.records[listName];
+    if (!definition || !Array.isArray(this.digitalBookState[listName])) return;
+    const record = Object.fromEntries(definition.fields.map(({ name }) => [name, ""]));
     this.digitalBookState[listName].push(record);
     this.storage.saveDigitalBook(this.digitalBookState);
     this.renderDigitalBook();

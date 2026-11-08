@@ -1,3 +1,4 @@
+import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./digital-book-data.js?v=20261108-2";
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 import {
   dateField,
@@ -7,54 +8,30 @@ import {
   textareaField
 } from "./fields.js?v=20260701-16";
 
-const DIGITAL_BOOK_DEFAULTS = {
-  base: "Porto de Imbituba",
-  shift: "",
-  vtr: "Bravo 84"
-};
-
 export function createInitialDigitalBookState() {
-  return normalizeDigitalBookState({
-    ...DIGITAL_BOOK_DEFAULTS,
-    date: getTodayDate(),
-    odometer: "",
-    driverRescuer: "",
-    rescuer: "",
-    teamObservation: "",
-    checklistVtr: "",
-    checklistAph: "",
-    checklistAlmox: "",
-    checklistObservation: "",
-    breathalyzerStatus: "",
-    tpaCount: "",
-    breathalyzerRefusal: "",
-    refusalTpas: [],
-    breathalyzerPositive: "",
-    positiveTpas: [],
-    breathalyzerObservation: "",
-    occurrenceStatus: "",
-    occurrences: [],
-    occurrenceObservation: "",
-    changesStatus: "",
-    changes: [],
-    changesObservation: "",
-    report: ""
-  });
+  const state = { ...DIGITAL_BOOK_DATA.defaults, report: "" };
+  for (const name of DIGITAL_BOOK_FIELD_NAMES) {
+    if (!(name in state)) state[name] = "";
+  }
+  for (const listName of Object.keys(DIGITAL_BOOK_DATA.records)) {
+    state[listName] = [];
+  }
+  state.date = getTodayDate();
+  return normalizeDigitalBookState(state);
 }
 
 export function normalizeDigitalBookState(state = {}) {
-  return {
-    ...DIGITAL_BOOK_DEFAULTS,
-    ...state,
-    refusalTpas: normalizeRecords(state.refusalTpas, ["name", "role"]),
-    positiveTpas: normalizeRecords(state.positiveTpas, ["name", "role"]),
-    occurrences: normalizeRecords(state.occurrences, ["location", "type", "victimName", "transport", "summary"]),
-    changes: normalizeRecords(state.changes, ["description"])
-  };
+  const normalized = { ...createScalarDefaults(), ...state };
+  for (const [listName, definition] of Object.entries(DIGITAL_BOOK_DATA.records)) {
+    const records = Array.isArray(state[listName]) ? state[listName] : [];
+    normalized[listName] = records.map((record) => Object.fromEntries(
+      definition.fields.map(({ name }) => [name, String(record?.[name] || "")])
+    ));
+  }
+  return normalized;
 }
 
 export function digitalBookTemplate(state) {
-  const formId = "digital-book-form";
   return `
     <section class="panel panel--digital-book">
       <div class="report-head">
@@ -64,73 +41,8 @@ export function digitalBookTemplate(state) {
         </div>
       </div>
       <div class="grid">
-        <form class="digital-book-form" autocomplete="on" data-digital-book-form="${formId}">
-          <section class="section">
-            <h2>1. Dados do turno</h2>
-            <div class="fields">
-              ${dateField(state, "Data", "date")}
-              ${selectField(state, "Base", "base", ["Porto de Imbituba"])}
-              ${selectField(state, "Turno", "shift", ["", "Diurno", "Noturno"])}
-              ${selectField(state, "VTR", "vtr", ["Bravo 84"])}
-              ${numberField(state, "Odômetro", "odometer")}
-            </div>
-          </section>
-
-          <section class="section">
-            <h2>2. Equipe</h2>
-            <div class="fields">
-              ${inputField(state, "Condutor Socorrista", "driverRescuer")}
-              ${inputField(state, "Socorrista", "rescuer")}
-            </div>
-            ${observationField(state, "teamObservation", "Observação da equipe")}
-          </section>
-
-          <section class="section">
-            <h2>3. Checklist</h2>
-            ${radioGroup(state, "checklistVtr", "VTR", ["Enviado", "Não enviado"])}
-            ${radioGroup(state, "checklistAph", "APH", ["Enviado", "Não enviado"])}
-            ${radioGroup(state, "checklistAlmox", "Almoxarifado", ["Enviado", "Não enviado"])}
-            ${observationField(state, "checklistObservation", "Observação do checklist")}
-          </section>
-
-          <section class="section">
-            <h2>4. Bafômetro</h2>
-            ${radioGroup(state, "breathalyzerStatus", "Bafômetro realizado?", ["Realizado", "Não Realizado"])}
-            <div data-book-condition="breathalyzer" ${state.breathalyzerStatus === "Realizado" ? "" : "hidden"}>
-              <div class="fields">
-                ${numberField(state, "Número de TPAs", "tpaCount")}
-              </div>
-              ${radioGroup(state, "breathalyzerRefusal", "Houve recusa?", ["Sim", "Não"])}
-              <div data-book-condition="refusal-tpas" ${state.breathalyzerRefusal === "Sim" ? "" : "hidden"}>
-                ${renderTpaRecords(state.refusalTpas, "refusalTpas", "TPA da recusa")}
-              </div>
-              ${radioGroup(state, "breathalyzerPositive", "Teste positivo?", ["Sim", "Não"])}
-              <div data-book-condition="positive-tpas" ${state.breathalyzerPositive === "Sim" ? "" : "hidden"}>
-                ${renderTpaRecords(state.positiveTpas, "positiveTpas", "TPA do teste positivo")}
-              </div>
-            </div>
-            ${observationField(state, "breathalyzerObservation", "Observação do bafômetro")}
-          </section>
-
-          <section class="section">
-            <h2>5. Ocorrências</h2>
-            ${radioGroup(state, "occurrenceStatus", "Houve ocorrência?", ["Sim", "Não"])}
-            <div data-book-condition="occurrences" ${state.occurrenceStatus === "Sim" ? "" : "hidden"}>
-              ${renderOccurrenceRecords(state.occurrences)}
-              ${addRecordButton("occurrences", "Adicionar ocorrência")}
-            </div>
-            ${observationField(state, "occurrenceObservation", "Observação das ocorrências")}
-          </section>
-
-          <section class="section">
-            <h2>6. Alterações</h2>
-            ${radioGroup(state, "changesStatus", "Houve alterações?", ["Sim", "Não"])}
-            <div data-book-condition="changes" ${state.changesStatus === "Sim" ? "" : "hidden"}>
-              ${renderChangeRecords(state.changes)}
-              ${addRecordButton("changes", "Adicionar alteração")}
-            </div>
-            ${observationField(state, "changesObservation", "Observação das alterações")}
-          </section>
+        <form class="digital-book-form" autocomplete="on" data-digital-book-form="digital-book-form">
+          ${DIGITAL_BOOK_DATA.sections.map((section) => renderSection(section, state)).join("")}
           <div class="actions">
             <button type="button" data-digital-book-generate>Gerar relatório</button>
             <button class="secondary" type="button" data-digital-book-copy>Copiar relatório</button>
@@ -154,99 +66,148 @@ export function digitalBookTemplate(state) {
 
 export function buildDigitalBookReport(state) {
   const lines = [
-    "*LIVRO DIGITAL*",
-    formatFormalDate(state.date),
-    "",
-    `*Base:* ${formatValue(state.base)}`,
-    `*Turno:* ${formatValue(state.shift)}`,
-    `*VTR:* ${formatValue(state.vtr)}`,
-    `*Odômetro:* ${formatValue(state.odometer)}`,
-    "*Equipe:*",
-    `- Condutor Socorrista: ${formatValue(state.driverRescuer)}`,
-    `- Socorrista: ${formatValue(state.rescuer)}`
+    "*LIVRO DIGITAL*"
   ];
-  appendObservation(lines, state.teamObservation);
 
-  lines.push(
-    "",
-    "*Checklist:*",
-    `- VTR: ${formatValue(state.checklistVtr)}`,
-    `- APH: ${formatValue(state.checklistAph)}`,
-    `- Almoxarifado: ${formatValue(state.checklistAlmox)}`
-  );
-  appendObservation(lines, state.checklistObservation);
-
-  lines.push("", `*Bafômetro:* ${formatValue(state.breathalyzerStatus)}`);
-  if (state.breathalyzerStatus === "Realizado") {
-    lines.push(`- Número de TPAs: ${formatValue(state.tpaCount)}`);
-    lines.push(`- Houve recusa?: ${formatValue(state.breathalyzerRefusal)}`);
-    if (state.breathalyzerRefusal === "Sim") {
-      appendTpaRecords(lines, state.refusalTpas);
+  for (const section of DIGITAL_BOOK_DATA.sections) {
+    if (section.reportHeading) {
+      lines.push("", `*${section.reportHeading}:*`);
     }
-    lines.push(`- Teste positivo?: ${formatValue(state.breathalyzerPositive)}`);
-    if (state.breathalyzerPositive === "Sim") {
-      appendTpaRecords(lines, state.positiveTpas);
+
+    for (const field of section.fields) {
+      appendReportField(lines, field, state[field.name]);
+    }
+    appendReportItems(lines, section.content || [], state);
+
+    if (section.observation && String(state[section.observation.name] || "").trim()) {
+      lines.push(`- ${section.observation.label}: ${String(state[section.observation.name]).trim()}`);
     }
   }
-  appendObservation(lines, state.breathalyzerObservation);
-
-  lines.push("", `*Ocorrência:* ${formatValue(state.occurrenceStatus)}`);
-  if (state.occurrenceStatus === "Sim") {
-    for (const [index, occurrence] of (state.occurrences || []).entries()) {
-      lines.push(
-        `- Ocorrência ${index + 1}:`,
-        `  - Local: ${formatValue(occurrence.location)}`,
-        `  - Tipo: ${formatValue(occurrence.type)}`,
-        `  - Nome da vítima: ${formatValue(occurrence.victimName)}`,
-        `  - Transporte: ${formatValue(occurrence.transport)}`,
-        `  - Resumo: ${formatValue(occurrence.summary)}`
-      );
-    }
-  }
-  appendObservation(lines, state.occurrenceObservation);
-
-  lines.push("", `*Alterações:* ${formatValue(state.changesStatus)}`);
-  if (state.changesStatus === "Sim") {
-    for (const [index, change] of (state.changes || []).entries()) {
-      lines.push(`- Alteração ${index + 1}: ${formatValue(change.description)}`);
-    }
-  }
-  appendObservation(lines, state.changesObservation);
 
   return lines.join("\n").trim();
 }
 
-function normalizeRecords(records, fields) {
-  if (!Array.isArray(records)) return [];
-  return records.map((record) => Object.fromEntries(fields.map((field) => [field, String(record?.[field] || "")])));
+function createScalarDefaults() {
+  const defaults = { ...DIGITAL_BOOK_DATA.defaults, report: "" };
+  for (const name of DIGITAL_BOOK_FIELD_NAMES) {
+    if (!(name in defaults)) defaults[name] = "";
+  }
+  return defaults;
 }
 
-function getTodayDate() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+function renderSection(section, state) {
+  return `
+    <section class="section">
+      <h2>${escapeHtml(section.title)}</h2>
+      <div class="fields">
+        ${section.fields.map((field) => renderField(field, state)).join("")}
+      </div>
+      ${renderContent(section.content || [], state)}
+      ${section.observation ? renderObservation(section.observation, state) : ""}
+    </section>
+  `;
 }
 
-function numberField(state, label, name) {
+function renderContent(items, state) {
+  return items.map((item) => {
+    if (item.type === "field") {
+      return `<div class="fields">${renderField(item.field, state)}</div>`;
+    }
+    if (item.type === "condition") {
+      return `
+        <div data-book-condition-field="${escapeAttr(item.field)}" data-book-condition-value="${escapeAttr(item.value)}" ${state[item.field] === item.value ? "" : "hidden"}>
+          ${renderContent(item.items, state)}
+        </div>
+      `;
+    }
+    if (item.type === "records") {
+      return renderRecords(item.list, state);
+    }
+    return "";
+  }).join("");
+}
+
+function renderField(field, state) {
+  if (field.type === "date") return dateField(state, field.label, field.name);
+  if (field.type === "number") return numberField(state, field);
+  if (field.type === "select") return selectField(state, field.label, field.name, ["", ...field.options]);
+  if (field.type === "textarea") return textareaField(state, field.label, field.name, "span-2");
+  if (field.type === "radio") return radioGroup(state, field);
+  return inputField(state, field.label, field.name);
+}
+
+function renderRecords(listName, state) {
+  const definition = DIGITAL_BOOK_DATA.records[listName];
+  if (!definition) return "";
+  const records = state[listName] || [];
+
+  return `
+    <div class="digital-book-record-list">
+      ${records.map((record, index) => `
+        <fieldset class="digital-book-record" data-book-record="${escapeAttr(listName)}">
+          <legend>${escapeHtml(definition.title)} ${index + 1}</legend>
+          <div class="fields">
+            ${definition.fields.map((field) => renderRecordField(field, record[field.name])).join("")}
+          </div>
+          <button type="button" class="ghost digital-book-remove" data-book-remove>Remover ${escapeHtml(definition.title.toLowerCase())}</button>
+        </fieldset>
+      `).join("")}
+      <button type="button" class="secondary digital-book-add" data-book-add="${escapeAttr(listName)}">${escapeHtml(definition.addLabel)}</button>
+    </div>
+  `;
+}
+
+function renderRecordField(field, value) {
+  const attrs = `data-book-record-field="${escapeAttr(field.name)}"`;
+  if (field.type === "select") {
+    return `
+      <label>
+        <span>${escapeHtml(field.label)}</span>
+        <select ${attrs}>
+          <option value="">Selecione</option>
+          ${field.options.map((option) => `<option value="${escapeAttr(option)}" ${value === option ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}
+        </select>
+      </label>
+    `;
+  }
+  if (field.type === "textarea") {
+    return `
+      <label class="span-2">
+        <span>${escapeHtml(field.label)}</span>
+        <textarea ${attrs}>${escapeHtml(value || "")}</textarea>
+      </label>
+    `;
+  }
   return `
     <label>
-      <span>${escapeHtml(label)}</span>
-      <input type="number" min="0" step="1" name="${escapeAttr(name)}" value="${escapeAttr(state[name] || "")}">
+      <span>${escapeHtml(field.label)}</span>
+      <input type="${field.type === "number" ? "number" : "text"}" ${attrs} value="${escapeAttr(value || "")}">
     </label>
   `;
 }
 
-function radioGroup(state, name, label, options) {
+function numberField(state, field) {
+  return `
+    <label>
+      <span>${escapeHtml(field.label)}</span>
+      <input type="number" min="0" step="1" name="${escapeAttr(field.name)}" value="${escapeAttr(state[field.name] || "")}">
+    </label>
+  `;
+}
+
+function radioGroup(state, field) {
   return `
     <fieldset class="digital-book-choice">
-      <legend>${escapeHtml(label)}</legend>
+      <legend>${escapeHtml(field.label)}</legend>
       <div class="choice-group">
-        ${options.map((option) => radioField(state, name, option, option)).join("")}
+        ${field.options.map((option) => radioField(state, field.name, option, option)).join("")}
       </div>
     </fieldset>
   `;
 }
 
-function observationField(state, name, label) {
+function renderObservation(observation, state) {
+  const { name, label } = observation;
   const fieldId = `digital-book-${name}`;
   const hasValue = Boolean(state[name]);
   return `
@@ -257,7 +218,7 @@ function observationField(state, name, label) {
         data-book-observation-toggle="${escapeAttr(name)}"
         aria-controls="${escapeAttr(fieldId)}"
         aria-expanded="${hasValue}"
-      >${hasValue ? `Remover ${escapeHtml(label.toLowerCase())}` : `Add observação`}</button>
+      >${hasValue ? `Remover ${escapeHtml(label.toLowerCase())}` : "Add observação"}</button>
       <div class="inventory-observation-field" data-book-observation-field="${escapeAttr(name)}" ${hasValue ? "" : "hidden"}>
         <label for="${escapeAttr(fieldId)}">${escapeHtml(label)}</label>
         <textarea id="${escapeAttr(fieldId)}" name="${escapeAttr(name)}" rows="2">${escapeHtml(state[name] || "")}</textarea>
@@ -266,96 +227,45 @@ function observationField(state, name, label) {
   `;
 }
 
-function renderTpaRecords(records, listName, title) {
-  return `
-    <div class="digital-book-record-list">
-      ${records.map((record, index) => `
-        <fieldset class="digital-book-record" data-book-record="${escapeAttr(listName)}">
-          <legend>${escapeHtml(title)} ${index + 1}</legend>
-          <div class="fields">
-            ${recordInput("name", "Nome do TPA", record.name)}
-            ${recordInput("role", "Função do TPA", record.role)}
-          </div>
-          ${removeRecordButton("Remover TPA")}
-        </fieldset>
-      `).join("")}
-      ${addRecordButton(listName, "Adicionar TPA")}
-    </div>
-  `;
+function appendReportField(lines, field, value) {
+  if (!field.reportLayout) return;
+  const label = field.reportLabel || field.label;
+  if (field.reportLayout === "date") {
+    lines.push(formatFormalDate(value));
+  } else if (field.reportLayout === "bold") {
+    lines.push(`*${label}:* ${formatValue(value)}`);
+  } else if (field.reportLayout === "inline") {
+    lines.push(`*${label}:* ${formatValue(value)}`);
+  } else {
+    lines.push(`- ${label}: ${formatValue(value)}`);
+  }
 }
 
-function renderOccurrenceRecords(records) {
-  return `
-    <div class="digital-book-record-list">
-      ${records.map((record, index) => `
-        <fieldset class="digital-book-record" data-book-record="occurrences">
-          <legend>Ocorrência ${index + 1}</legend>
-          <div class="fields">
-            ${recordInput("location", "Local", record.location)}
-            ${recordSelect("type", "Tipo", ["Clínico", "Trauma"], record.type)}
-            ${recordInput("victimName", "Nome da vítima", record.victimName)}
-            ${recordSelect("transport", "Transporte", ["Sim", "Recusou"], record.transport)}
-            ${recordInput("summary", "Resumo", record.summary)}
-          </div>
-          ${removeRecordButton("Remover ocorrência")}
-        </fieldset>
-      `).join("")}
-    </div>
-  `;
+function appendReportItems(lines, items, state) {
+  for (const item of items) {
+    if (item.type === "field") {
+      appendReportField(lines, item.field, state[item.field.name]);
+    } else if (item.type === "condition" && state[item.field] === item.value) {
+      appendReportItems(lines, item.items, state);
+    } else if (item.type === "records") {
+      appendRecordReport(lines, item.list, state[item.list] || []);
+    }
+  }
 }
 
-function renderChangeRecords(records) {
-  return `
-    <div class="digital-book-record-list">
-      ${records.map((record, index) => `
-        <fieldset class="digital-book-record" data-book-record="changes">
-          <legend>Alteração ${index + 1}</legend>
-          <div class="fields">
-            ${recordTextarea("description", "Descrição", record.description)}
-          </div>
-          ${removeRecordButton("Remover alteração")}
-        </fieldset>
-      `).join("")}
-    </div>
-  `;
-}
-
-function recordInput(field, label, value) {
-  return `
-    <label>
-      <span>${escapeHtml(label)}</span>
-      <input type="text" data-book-record-field="${escapeAttr(field)}" value="${escapeAttr(value || "")}">
-    </label>
-  `;
-}
-
-function recordSelect(field, label, options, value) {
-  return `
-    <label>
-      <span>${escapeHtml(label)}</span>
-      <select data-book-record-field="${escapeAttr(field)}">
-        <option value="">Selecione</option>
-        ${options.map((option) => `<option value="${escapeAttr(option)}" ${value === option ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}
-      </select>
-    </label>
-  `;
-}
-
-function recordTextarea(field, label, value) {
-  return `
-    <label class="span-2">
-      <span>${escapeHtml(label)}</span>
-      <textarea data-book-record-field="${escapeAttr(field)}">${escapeHtml(value || "")}</textarea>
-    </label>
-  `;
-}
-
-function addRecordButton(listName, label) {
-  return `<button type="button" class="secondary digital-book-add" data-book-add="${escapeAttr(listName)}">${escapeHtml(label)}</button>`;
-}
-
-function removeRecordButton(label) {
-  return `<button type="button" class="ghost digital-book-remove" data-book-remove>${escapeHtml(label)}</button>`;
+function appendRecordReport(lines, listName, records) {
+  const definition = DIGITAL_BOOK_DATA.records[listName];
+  if (!definition) return;
+  if (!records.length) {
+    lines.push(`- ${definition.reportTitle}: Não informado`);
+    return;
+  }
+  for (const [index, record] of records.entries()) {
+    lines.push(`- ${definition.reportTitle} ${index + 1}:`);
+    for (const field of definition.fields) {
+      lines.push(`  - ${field.label}: ${formatValue(record[field.name])}`);
+    }
+  }
 }
 
 function formatValue(value) {
@@ -386,18 +296,7 @@ function formatFormalDate(value) {
   return `Imbituba, ${formatted}`;
 }
 
-function appendObservation(lines, observation) {
-  if (String(observation || "").trim()) {
-    lines.push(`- Observação: ${String(observation).trim()}`);
-  }
-}
-
-function appendTpaRecords(lines, records) {
-  if (!records?.length) {
-    lines.push("- TPA: Não informado");
-    return;
-  }
-  for (const [index, record] of records.entries()) {
-    lines.push(`  - TPA ${index + 1}: ${formatValue(record.name)}; Função: ${formatValue(record.role)}`);
-  }
+function getTodayDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }

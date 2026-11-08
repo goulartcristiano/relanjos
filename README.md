@@ -85,6 +85,18 @@ A aplicação foi pensada para equipes de socorro em área portuária. O fluxo p
 4. Use os botões de adicionar para registrar cada TPA, ocorrência ou alteração.
 5. Clique em **Gerar relatório**, revise o texto e copie ou envie pelo WhatsApp.
 
+#### Como alterar os campos do Livro Digital
+
+Os campos, opções, seções e listas repetíveis ficam em `js/ui/digital-book-data.js`, organizados em `DIGITAL_BOOK_DATA`.
+
+Os campos **Função** (`victimRole`) e **Empresa** (`victimCompany`) já estão configurados abaixo de **Nome da vítima** em `DIGITAL_BOOK_DATA.records.occurrences.fields`. Essa lista controla a ordem dos campos na tela e no relatório. Para adicionar outro dado à ocorrência, acrescente um objeto:
+
+```js
+{ name: "victimDepartment", label: "Setor", type: "text" },
+```
+
+Use um `name` único. Os tipos disponíveis são `text`, `number`, `select` e `textarea`; para `select`, informe também as `options`. Os campos das listas repetíveis aparecem automaticamente no relatório. Os campos normais de cada seção são definidos em `DIGITAL_BOOK_DATA.sections`; para que um campo normal apareça no relatório, configure também seu `reportLayout`.
+
 ## Regras importantes do relatório APH
 
 - O relatório é montado localmente.
@@ -157,7 +169,8 @@ http://localhost:8001/
 - `js/ui/form.js` renderiza o formulário principal.
 - `js/ui/checklist.js` renderiza os checklists e seus relatórios.
 - `js/ui/checklist-data.js` concentra os itens, quantidades e regras dos checklists.
-- `js/ui/digital-book.js` renderiza e formata os registros do Livro Digital.
+- `js/ui/digital-book-data.js` define os campos, opções e listas editáveis do Livro Digital.
+- `js/ui/digital-book.js` renderiza os dados dessa configuração e formata o relatório.
 - `js/ui/date.js` centraliza máscara e conversão de datas.
 - `js/storage.js` salva e carrega dados do navegador.
 - `js/report-utils.js` reúne funções auxiliares de formatação e regras.
