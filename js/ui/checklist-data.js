@@ -44,6 +44,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Soro fisiológico 0,9% 100 ml", 5, "05"),
       item("Torniquete", 2, "02"),
       item("Gaze hemostática", 2, "02"),
+      item("Selo de torax", 2,"02"),
       item("Bandagem Israelense", 2, "02")
     ]
   },
@@ -179,6 +180,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Torniquete", 2, "02"),
       item("Gaze hemostática", 2, "02"),
       item("Bandagem Israelense", 2, "02"),
+      item("Selo de torax", 2,"02"),
       item("Tesoura ponta romba", 2, "02"),
       item("Oxímetro", 2, "02"),
       item("Pás do DEA Adulto", 1, "01"),
