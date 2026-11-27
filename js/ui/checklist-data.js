@@ -177,6 +177,7 @@ export const ALMOX_CHECKLIST_CATEGORIES = [
       item("Estetoscópio", 1, "01"),
       item("Bloco de ficha", 10, "10"),
       item("Ficha de bafometro", 10, "10"),
+      item("Teste reagente de bafometro", 5, "05"),
       item("Torniquete", 2, "02"),
       item("Gaze hemostática", 2, "02"),
       item("Bandagem Israelense", 2, "02"),
