@@ -1412,13 +1412,14 @@ class AphReportGenerator extends HTMLElement {
       this.copyText(output?.value || "", "Relatório do checklist copiado.", "Nenhum relatório para copiar.");
     });
 
-    root.querySelector("[data-checklist-whatsapp]")?.addEventListener("click", () => {
-      const { state, profile } = this.getChecklistContext(kind);
-      const report = root.querySelector("[data-checklist-output]")?.value || buildChecklistSummary(state, profile);
-      const phone = "5548992106013";
-      const url = `https://wa.me/${phone}?text=${encodeURIComponent(report)}`;
-      window.open(url, "_blank");
-    });
+    // Sem número no link: o WhatsApp abre e deixa escolher o contato na
+// hora, no próprio app. No PC abre o WhatsApp Web e pede a conversa.
+root.querySelector("[data-checklist-whatsapp]")?.addEventListener("click", () => {
+  const { state, profile } = this.getChecklistContext(kind);
+  const report = root.querySelector("[data-checklist-output]")?.value || buildChecklistSummary(state, profile);
+  const url = `https://wa.me/?text=${encodeURIComponent(report)}`;
+  window.open(url, "_blank");
+});
 
     root.querySelector("[data-checklist-reset]")?.addEventListener("click", () => {
       if (!window.confirm("Limpar todos os dados do checklist?")) return;
@@ -1526,14 +1527,16 @@ class AphReportGenerator extends HTMLElement {
           "[data-digital-book-status]"
         ));
     });
-    this.shadowRoot.querySelectorAll("[data-digital-book-whatsapp]").forEach((button) => {
-      button.addEventListener("click", () => {
-      const output = this.shadowRoot.querySelector("[data-digital-book-output]");
-      const report = output?.value || buildDigitalBookReport(this.digitalBookState);
-      const url = `https://wa.me/5548992106013?text=${encodeURIComponent(report)}`;
-      window.open(url, "_blank");
-      });
-    });
+    // Sem número no link: o WhatsApp abre e deixa escolher o contato na
+// hora, no próprio app. No PC abre o WhatsApp Web e pede a conversa.
+this.shadowRoot.querySelectorAll("[data-digital-book-whatsapp]").forEach((button) => {
+  button.addEventListener("click", () => {
+  const output = this.shadowRoot.querySelector("[data-digital-book-output]");
+  const report = output?.value || buildDigitalBookReport(this.digitalBookState);
+  const url = `https://wa.me/?text=${encodeURIComponent(report)}`;
+  window.open(url, "_blank");
+  });
+});
     this.updateDigitalBookConditionalFields();
   }
 
