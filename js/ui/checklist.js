@@ -36,7 +36,7 @@ export function checklistTemplate(state, profile = {}) {
                 data-checklist-category-panels
                 style="--checklist-count: ${totalPanels || 1}; --checklist-index: ${activeIndex};"
               >
-                ${categories.map((category) => renderCategoryPanel(category, { kind: profile.kind, detailLabel, detailButtonLabel, detailInputType: profile.detailInputType })).join("")}
+                ${categories.map((category, categoryIndex) => renderCategoryPanel(category, { kind: profile.kind, detailLabel, detailButtonLabel, detailInputType: profile.detailInputType, sequentialNavigation: profile.sequentialNavigation }, categoryIndex, categories)).join("")}
                 ${renderReportPanel(state)}
               </div>
             </div>
@@ -73,7 +73,11 @@ function renderReportTab(activeCategory) {
   `;
 }
 
-function renderCategoryPanel(category, profile = {}) {
+function renderCategoryPanel(category, profile = {}, categoryIndex = 0, categories = []) {
+  const nextCategory = categories[categoryIndex + 1];
+  const nextTarget = nextCategory?.id || "report";
+  const nextLabel = nextCategory?.label || "relatório";
+
   return `
     <section class="checklist-category-panel" data-checklist-category="${escapeAttr(category.id)}" aria-label="${escapeAttr(category.label)}">
       <div class="checklist-category-head">
@@ -82,6 +86,11 @@ function renderCategoryPanel(category, profile = {}) {
       <div class="inventory-grid">
         ${category.items.map((entry) => renderItemCard(entry, profile)).join("")}
       </div>
+      ${profile.sequentialNavigation
+        ? `<div class="checklist-next-wrap">
+            <button type="button" class="secondary checklist-next-button" data-checklist-next="${escapeAttr(nextTarget)}" aria-label="Avançar para ${escapeAttr(nextLabel)}">Avançar</button>
+          </div>`
+        : ""}
     </section>
   `;
 }

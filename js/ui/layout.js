@@ -1,7 +1,8 @@
 import { formTemplate } from "./form.js?v=20261108-3";
 import { headerTemplate } from "./header.js?v=20261108-1";
 import { outputTemplate } from "./output.js?v=20261108-3";
-import { checklistTemplate } from "./checklist.js?v=20260701-15";
+import { checklistTemplate } from "./checklist.js?v=20261211-1";
+import { CHECKLIST_PROFILES } from "./checklist-data.js?v=20261211-1";
 import { digitalBookTemplate } from "./digital-book.js?v=20261108-3";
 
 export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistState, digitalBookState, activeView = "report") {
@@ -23,8 +24,8 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
             </div>
           </section>
           ${digitalBookTemplate(digitalBookState)}
-          ${checklistTemplate(vtrChecklistState, { kind: "vtr", title: "Checklist VTR", subtitle: "Confira os itens por categoria e gere o relatório de faltantes.", detailLabel: "Observação", detailButtonLabel: "Add observação", detailInputType: "textarea" })}
-          ${checklistTemplate(almoxChecklistState, { kind: "almox", title: "Checklist Almoxarifado", subtitle: "Confira os itens e registre a validade mais próxima.", detailLabel: "Validade mais próxima", detailButtonLabel: "Add validade", detailInputType: "date" })}
+          ${checklistTemplate(vtrChecklistState, { ...CHECKLIST_PROFILES.vtr, kind: "vtr" })}
+          ${checklistTemplate(almoxChecklistState, { ...CHECKLIST_PROFILES.almox, kind: "almox" })}
         </div>
       </div>
       <footer class="app-footer">
@@ -39,6 +40,13 @@ export function layoutTemplate(reportState, vtrChecklistState, almoxChecklistSta
         aria-label="Voltar ao topo"
         title="Voltar ao topo"
       >↑</button>
+      <button
+        type="button"
+        class="checklist-bottom-fab"
+        data-checklist-bottom
+        aria-label="Ir para o rodapé"
+        title="Ir para o rodapé"
+      >↓</button>
     </main>
   `;
 }

@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20261108-3";
+import { layoutTemplate } from "./js/ui/layout.js?v=20261211-1";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -12,8 +12,8 @@ import {
   CHECKLIST_CATEGORIES,
   ALMOX_CHECKLIST_CATEGORIES,
   CHECKLIST_PROFILES
-} from "./js/ui/checklist-data.js?v=20260701-12";
-import { checklistTemplate } from "./js/ui/checklist.js?v=20260701-15";
+} from "./js/ui/checklist-data.js?v=20261211-1";
+import { checklistTemplate } from "./js/ui/checklist.js?v=20261211-1";
 import {
   buildDigitalBookReport,
   createInitialDigitalBookState,
@@ -328,6 +328,38 @@ h1 {
 .shell[data-active-view="book"] .checklist-top-fab,
 .shell[data-active-view="vtr"] .checklist-top-fab,
 .shell[data-active-view="almox"] .checklist-top-fab {
+  display: flex;
+}
+
+/* Atalho flutuante para descer ao rodapé (onde está o botão Avançar).
+   Só aparece depois de uma falha de validação — igual ao do SAMU. */
+.checklist-bottom-fab {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 20;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  color: var(--white);
+  font-size: 1.25rem;
+  font-weight: 900;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.checklist-bottom-fab:hover {
+  filter: brightness(1.08);
+  transform: scale(1.06);
+}
+
+.shell[data-validation-navigation="true"] .checklist-bottom-fab {
   display: flex;
 }
 
@@ -871,6 +903,18 @@ button:disabled {
 .checklist-tab:focus-visible {
   outline: none;
   box-shadow: var(--ring);
+}
+
+/* Botão "Avançar" no fim de cada categoria do checklist (navegação
+   sequencial, igual ao Checklist APH do SAMU). */
+.checklist-next-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.checklist-next-button {
+  min-width: 160px;
 }
 
 .checklist-stage {
@@ -1425,6 +1469,14 @@ button:disabled {
     height: 44px;
     font-size: 1.1rem;
   }
+
+  .checklist-bottom-fab {
+    left: 14px;
+    bottom: 14px;
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+  }
 }
 
 /* ============================================================================
@@ -1663,6 +1715,13 @@ button:disabled {
     this.shadowRoot.querySelector("[data-checklist-top]")?.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+    // Seta flutuante para descer ao rodapé (onde está o botão Avançar).
+    // Só aparece depois de uma falha de validação — igual ao do SAMU.
+    this.shadowRoot.querySelector("[data-checklist-bottom]")?.addEventListener("click", () => {
+      const footer = this.shadowRoot.querySelector(".app-footer");
+      if (!footer) return;
+      footer.scrollIntoView({ behavior: "smooth", block: "end" });
+    });
   }
 
   bindChecklistEvents(kind) {
@@ -1721,6 +1780,31 @@ button:disabled {
       });
     });
 
+    // Botão "Avançar" no fim de cada categoria (navegação sequencial, igual
+    // ao Checklist APH do SAMU): só muda de aba quando todos os itens da
+    // categoria atual estão marcados com V (tem) ou X (não tem).
+    root.querySelectorAll("[data-checklist-next]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const nextTarget = event.currentTarget.dataset.checklistNext;
+        this.saveChecklistState(kind);
+        const issue = this.getChecklistValidationIssue(kind);
+        if (issue) {
+          this.showChecklistValidationIssue(kind, issue);
+          return;
+        }
+        this.setValidationNavigationVisible(false);
+        this.setActiveChecklistCategory(kind, nextTarget);
+        // Leva a vista de volta ao topo da próxima categoria: as abas são
+        // fixas no topo, mas quem estava no fim da lista precisa voltar.
+        requestAnimationFrame(() => {
+          const tabs = this.shadowRoot.querySelector(
+            `.panel--checklist[data-checklist-kind="${kind}"] .checklist-tabs`
+          );
+          tabs?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    });
+
     root.querySelectorAll("[data-checklist-observation-toggle]").forEach((button) => {
       button.addEventListener("click", (event) => {
         const targetId = event.currentTarget.dataset.target;
@@ -1766,6 +1850,7 @@ button:disabled {
       const output = root.querySelector("[data-checklist-output]");
       if (output) output.value = report;
       this.setChecklistReport(kind, report);
+      this.setValidationNavigationVisible(false);
       this.setChecklistStatus(kind, "Relatório atualizado.", "ok");
     });
 
@@ -1793,6 +1878,7 @@ button:disabled {
         this.storage.clearChecklist();
       }
       this.renderChecklist(kind);
+      this.setValidationNavigationVisible(false);
       this.setChecklistStatus(kind, "Checklist limpo.", "ok");
     });
   }
@@ -2068,6 +2154,49 @@ button:disabled {
     const { state, save } = this.getChecklistContext(kind);
     state.report = report;
     save(state);
+  }
+
+  // Devolve o primeiro item sem marcação na categoria atual do checklist,
+  // ou null quando todos estão marcados com V (tem) ou X (não tem).
+  getChecklistValidationIssue(kind) {
+    const { state } = this.getChecklistContext(kind);
+    const category = (state.categories || []).find(
+      (entry) => entry.id === state.activeCategory
+    );
+    if (!category) return null;
+    for (const entry of category.items || []) {
+      if (entry.status !== "has" && entry.status !== "missing") {
+        return {
+          message: `Informe se o item "${entry.label}" está disponível ou não.`,
+          selector: `[data-checklist-row="${CSS.escape(entry.id)}"] .inventory-radio--has input`
+        };
+      }
+    }
+    return null;
+  }
+
+  // Mostra o erro, destaca o campo e rola até o item sem marcação.
+  showChecklistValidationIssue(kind, issue) {
+    const root = this.shadowRoot.querySelector(`.panel--checklist[data-checklist-kind="${kind}"]`);
+    if (!root) return;
+    const target = root.querySelector(issue.selector);
+    if (!target) return;
+    this.setChecklistStatus(kind, issue.message, "error");
+    window.alert(issue.message);
+    target.setAttribute("aria-invalid", "true");
+    this.setValidationNavigationVisible(true);
+    const scrollTarget = target.closest(".inventory-card") || target;
+    scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.focus({ preventScroll: true });
+  }
+
+  // Exibe ou oculta o atalho para descer ao rodapé depois de uma falha
+  // de validação (o botão ↓ no canto inferior esquerdo).
+  setValidationNavigationVisible(visible) {
+    const shell = this.shadowRoot.querySelector("[data-shell]");
+    if (!shell) return;
+    if (visible) shell.dataset.validationNavigation = "true";
+    else delete shell.dataset.validationNavigation;
   }
 
   setChecklistStatus(kind, message, type = "") {

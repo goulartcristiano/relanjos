@@ -237,7 +237,10 @@ export const CHECKLIST_PROFILES = {
     detailInputType: "textarea",
     reportHeading: "Itens faltantes identificados:",
     emptyMessage: "Nenhum item faltante ou observação registrada no checklist.",
-    categories: CHECKLIST_CATEGORIES
+    categories: CHECKLIST_CATEGORIES,
+    // Mostra o botão "Avançar" no fim de cada categoria: só deixa passar
+    // para a próxima quando todos os itens estão marcados com V ou X.
+    sequentialNavigation: true
   },
   almox: {
     title: "Checklist Almoxarifado",
