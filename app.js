@@ -2,7 +2,7 @@ import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { validateReportData } from "./js/validation.js?v=20260629-7";
-import { layoutTemplate } from "./js/ui/layout.js?v=20261211-1";
+import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
   createInitialChecklistState,
@@ -26,6 +26,9 @@ class AphReportGenerator extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    this.themeStorageKey = "aph-ui-theme-v1";
+    this.theme = localStorage.getItem(this.themeStorageKey) === "dark" ? "dark" : "light";
+    this.dataset.theme = this.theme;
     this.storage = new AphStorage();
     this.reportState = this.getInitialReportState();
     this.vtrChecklistState = createInitialChecklistState(CHECKLIST_CATEGORIES);
@@ -207,6 +210,7 @@ class AphReportGenerator extends HTMLElement {
 /* ---------- Header / topo ---------- */
 
 .topbar {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px;
@@ -217,6 +221,69 @@ class AphReportGenerator extends HTMLElement {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  /* espaço para o botão de tema no canto superior direito */
+  padding-right: 46px;
+}
+
+/* Botão de tema: pequeno, no canto superior direito do header,
+   acompanhando a curva da borda. Lua no claro, sol no escuro. */
+.theme-toggle {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--soft-2);
+  color: var(--brand-deep);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--brand-soft);
+  transform: rotate(-12deg);
+  filter: none;
+}
+
+.theme-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.theme-toggle .icon-sun {
+  display: none;
+}
+
+:host([data-theme="dark"]) .theme-toggle {
+  color: #fbbf24;
+}
+
+:host([data-theme="dark"]) .theme-toggle .icon-moon {
+  display: none;
+}
+
+:host([data-theme="dark"]) .theme-toggle .icon-sun {
+  display: block;
 }
 
 .brand-logo {
@@ -1330,6 +1397,30 @@ button:disabled {
     padding: 14px;
   }
 
+  .theme-toggle {
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+
+  /* título não corre por baixo do botão de tema */
+  .topbar > div:not(.header-controls) {
+    padding-right: 42px;
+  }
+
+  .header-controls {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .header-controls .top-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .brand-logo {
     width: 64px;
   }
@@ -1479,133 +1570,126 @@ button:disabled {
   }
 }
 
-/* ============================================================================
-   MODO ESCURO (opcional, automático)
-   Segue o tema do celular/sistema (prefers-color-scheme: dark). Para
-   desativar e manter sempre o tema claro, apague este bloco inteiro.
-   ========================================================================== */
-@media (prefers-color-scheme: dark) {
-  :host {
-    color-scheme: dark;
-    background:
-      radial-gradient(1200px 500px at 85% -10%, rgba(23, 128, 194, 0.22), transparent 60%),
-      linear-gradient(180deg, #0b1622 0%, #0a141f 100%);
-    --ink: #e8f0f8;
-    --ink-2: #cfe0ef;
-    --muted: #9db2c6;
-    --line: #22374d;
-    --line-strong: #33506d;
-    --soft: #101d2c;
-    --soft-2: #16283a;
-    --brand: #4da3e0;
-    --brand-2: #6cb8ec;
-    --brand-deep: #8ec9f2;
-    --brand-soft: #16324a;
-    --danger: #ff8a7a;
-    --danger-soft: #3a1d18;
-    --ok: #4ade80;
-    --ok-soft: #123524;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5);
-    --ring: 0 0 0 4px rgba(109, 184, 236, 0.25);
-  }
+:host([data-theme="dark"]) {
+  color-scheme: dark;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(23, 128, 194, 0.22), transparent 60%),
+    linear-gradient(180deg, #0b1622 0%, #0a141f 100%);
+  --ink: #e8f0f8;
+  --ink-2: #cfe0ef;
+  --muted: #9db2c6;
+  --line: #22374d;
+  --line-strong: #33506d;
+  --soft: #101d2c;
+  --soft-2: #16283a;
+  --brand: #4da3e0;
+  --brand-2: #6cb8ec;
+  --brand-deep: #8ec9f2;
+  --brand-soft: #16324a;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1d18;
+  --ok: #4ade80;
+  --ok-soft: #123524;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5);
+  --ring: 0 0 0 4px rgba(109, 184, 236, 0.25);
+}
 
-  button {
-    color: #06121f;
-  }
+:host([data-theme="dark"]) button {
+  color: #06121f;
+}
 
-  .top-actions .view-button:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
+:host([data-theme="dark"]) .top-actions .view-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
 
-  .top-actions .view-button.active,
-  .checklist-tab.active {
-    color: #06121f;
-  }
+:host([data-theme="dark"]) .top-actions .view-button.active,
+:host([data-theme="dark"]) .checklist-tab.active {
+  color: #06121f;
+}
 
-  input,
-  select,
-  textarea {
-    background: #0d1a29;
-    color: var(--ink);
-  }
+:host([data-theme="dark"]) input,
+:host([data-theme="dark"]) select,
+:host([data-theme="dark"]) textarea {
+  background: #0d1a29;
+  color: var(--ink);
+}
 
-  input:hover,
-  select:hover,
-  textarea:hover {
-    border-color: #40648a;
-  }
+:host([data-theme="dark"]) input:hover,
+:host([data-theme="dark"]) select:hover,
+:host([data-theme="dark"]) textarea:hover {
+  border-color: #40648a;
+}
 
-  input:focus,
-  select:focus,
-  textarea:focus {
-    background: #0e1f31;
-  }
+:host([data-theme="dark"]) input:focus,
+:host([data-theme="dark"]) select:focus,
+:host([data-theme="dark"]) textarea:focus {
+  background: #0e1f31;
+}
 
-  .choice {
-    background: var(--soft);
-  }
+:host([data-theme="dark"]) .choice {
+  background: var(--soft);
+}
 
-  .choice:has(input:checked) {
-    background: #12283d;
-  }
+:host([data-theme="dark"]) .choice:has(input:checked) {
+  background: #12283d;
+}
 
-  .actions {
-    background: rgba(16, 29, 44, 0.94);
-  }
+:host([data-theme="dark"]) .actions {
+  background: rgba(16, 29, 44, 0.94);
+}
 
-  button.secondary:hover {
-    background: #1d3f5c;
-  }
+:host([data-theme="dark"]) button.secondary:hover {
+  background: #1d3f5c;
+}
 
-  .inventory-card {
-    background: var(--soft);
-  }
+:host([data-theme="dark"]) .inventory-card {
+  background: var(--soft);
+}
 
-  .inventory-card:hover {
-    border-color: #33506d;
-  }
+:host([data-theme="dark"]) .inventory-card:hover {
+  border-color: #33506d;
+}
 
-  .inventory-radio span {
-    background: #0d1a29;
-  }
+:host([data-theme="dark"]) .inventory-radio span {
+  background: #0d1a29;
+}
 
-  .inventory-radio--has input:checked + span,
-  .inventory-radio--has span.is-active {
-    background: #0f2a1a;
-  }
+:host([data-theme="dark"]) .inventory-radio--has input:checked + span,
+:host([data-theme="dark"]) .inventory-radio--has span.is-active {
+  background: #0f2a1a;
+}
 
-  .inventory-radio--missing input:checked + span,
-  .inventory-radio--missing span.is-active {
-    background: #331512;
-  }
+:host([data-theme="dark"]) .inventory-radio--missing input:checked + span,
+:host([data-theme="dark"]) .inventory-radio--missing span.is-active {
+  background: #331512;
+}
 
-  .inventory-count input[readonly] {
-    background: #0d1a29;
-  }
+:host([data-theme="dark"]) .inventory-count input[readonly] {
+  background: #0d1a29;
+}
 
-  .inventory-date-button,
-  .date-button {
-    background: #0d1a29;
-  }
+:host([data-theme="dark"]) .inventory-date-button,
+:host([data-theme="dark"]) .date-button {
+  background: #0d1a29;
+}
 
-  .inventory-date-button:hover,
-  .date-button:hover {
-    background: var(--brand-soft);
-  }
+:host([data-theme="dark"]) .inventory-date-button:hover,
+:host([data-theme="dark"]) .date-button:hover {
+  background: var(--brand-soft);
+}
 
-  .inventory-observation-toggle:hover {
-    background: #1d3f5c;
-  }
+:host([data-theme="dark"]) .inventory-observation-toggle:hover {
+  background: #1d3f5c;
+}
 
-  .report-editor {
-    background: #0d1a29;
-  }
+:host([data-theme="dark"]) .report-editor {
+  background: #0d1a29;
+}
 
-  .report-editor:focus {
-    background: #0e1f31;
-  }
+:host([data-theme="dark"]) .report-editor:focus {
+  background: #0e1f31;
 }
       </style>
 
@@ -1616,6 +1700,7 @@ button:disabled {
   bindAllEvents() {
     this.bindReportEvents();
     this.bindViewEvents();
+    this.bindThemeEvents();
     this.bindTopButtonEvents();
     this.bindChecklistEvents("vtr");
     this.bindChecklistEvents("almox");
@@ -1709,6 +1794,27 @@ button:disabled {
       });
     });
     this.updateViewportHeight();
+  }
+
+  bindThemeEvents() {
+    const button = this.shadowRoot.querySelector("[data-theme-toggle]");
+    if (!button) return;
+    button.addEventListener("click", () => {
+      this.theme = this.theme === "light" ? "dark" : "light";
+      this.dataset.theme = this.theme;
+      localStorage.setItem(this.themeStorageKey, this.theme);
+      this.updateThemeButton(button);
+    });
+    this.updateThemeButton(button);
+  }
+
+  // O ícone (lua/sol) troca via CSS conforme o data-theme do host;
+  // aqui só o rótulo acessível acompanha a ação.
+  updateThemeButton(button) {
+    const isDark = this.theme === "dark";
+    const action = isDark ? "Ativar tema claro" : "Ativar tema escuro";
+    button.setAttribute("aria-label", action);
+    button.title = action;
   }
 
   bindTopButtonEvents() {

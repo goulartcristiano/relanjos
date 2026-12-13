@@ -1,5 +1,5 @@
 import { formTemplate } from "./form.js?v=20261108-3";
-import { headerTemplate } from "./header.js?v=20261108-1";
+import { headerTemplate } from "./header.js?v=20261213-2";
 import { outputTemplate } from "./output.js?v=20261108-3";
 import { checklistTemplate } from "./checklist.js?v=20261211-1";
 import { CHECKLIST_PROFILES } from "./checklist-data.js?v=20261211-1";
