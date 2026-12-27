@@ -127,7 +127,7 @@ export const CHECKLIST_CATEGORIES = [
       item("Colar cervical regulável infantil", 1, "01"),
       item("Tala de papelão M", 10, "10"),
       item("Tala aramada", 2, "02"),
-      item("Kit 6 talas moldaveis", 2, "02"),
+      item("Kit 6 talas moldaveis", 1, "01"),
       item("Cobertor de tecido", 1, "01"),
       item("Lençóis descartáveis", 10, "10"),
       item("Ked", 1, "01"),
