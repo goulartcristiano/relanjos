@@ -6,7 +6,7 @@ import {
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260701-16";
+} from "./fields.js?v=20261231-1";
 
 export function createInitialDigitalBookState() {
   const state = { ...DIGITAL_BOOK_DATA.defaults, report: "" };

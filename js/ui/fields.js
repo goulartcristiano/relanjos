@@ -1,5 +1,5 @@
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
-import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20260701-1";
+import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20261231-1";
 
 export function inputField(state, label, name, type = "text", extraClass = "") {
   return `

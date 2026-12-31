@@ -6,7 +6,7 @@ import {
   radioField,
   selectField,
   textareaField
-} from "./fields.js?v=20260701-16";
+} from "./fields.js?v=20261231-1";
 import { formButtonsTemplate } from "./buttons.js?v=20261231-1";
 import { escapeAttr } from "./html.js?v=20260629-7";
 
