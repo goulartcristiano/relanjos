@@ -1,4 +1,4 @@
-import { buildLocalReport } from "./js/local-report.js?v=20261231-3";
+import { buildLocalReport } from "./js/local-report.js?v=20261231-4";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { validateReportData } from "./js/validation.js?v=20261231-3";

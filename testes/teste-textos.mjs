@@ -59,6 +59,18 @@ const casos = [
     sex: "Feminino", chiefComplaint: "dor de cabeça",
     hasAllergies: "Sim", allergies: "dipirona"
   }],
+  ["7d. Termos tecnicos: queixa/lesoes/observacao trocam, relato NAO", {
+    chiefComplaint: "dor de cabeça, enjoo e vomito",
+    manualDescription: "Sim",
+    simpleDescription: "relatou que sentiu dor forte e quase desmaiou",
+    hasInjuries: "Sim", injuries: "arranhão no braço, inchaço e mancha roxa no joelho",
+    hasClinicalNotes: "Sim", clinicalNotes: "Dor lombar e sangramento controlado",
+    hasHistory: "Sim", history: "pressão alta e diabetes"
+  }],
+  ["7e. Termo ja tecnico nao muda / palavra dentro de outra nao troca", {
+    chiefComplaint: "cefaleia e dispneia", hasClinicalNotes: "Sim",
+    clinicalNotes: "Paciente dormindo, sem dor"
+  }],
   ["8. Lesoes com maiuscula e observacao sem ponto", {
     hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",
     clinicalNotes: "Sangramento controlado com compressão"

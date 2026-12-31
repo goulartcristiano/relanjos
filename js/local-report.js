@@ -7,6 +7,7 @@ import {
   getVictimSituation,
   stripConformeRelatoPrefix
 } from "./report-utils.js?v=20260701-14";
+import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-1";
 
 export function buildLocalReport(data) {
   const lines = [
@@ -74,14 +75,14 @@ function buildLocalDescription(data) {
   const sentences = [
     `A equipe foi acionada ${context} para atendimento de ${getOccurrenceType(data)}`
   ];
-  const victimCondition = [getVictimSituation(data), data.generalState.trim()].filter(Boolean).join(", ");
+  const victimCondition = [getVictimSituation(data), tecnico(data.generalState.trim())].filter(Boolean).join(", ");
 
   if (victimCondition && data.chiefComplaint.trim()) {
-    sentences.push(`${arrival} ${victimCondition}, apresentando ${data.chiefComplaint.trim()}`);
+    sentences.push(`${arrival} ${victimCondition}, apresentando ${tecnico(data.chiefComplaint.trim())}`);
   } else if (victimCondition) {
     sentences.push(`${arrival} ${victimCondition}`);
   } else if (data.chiefComplaint.trim()) {
-    sentences.push(`A vítima apresentava ${data.chiefComplaint.trim()}`);
+    sentences.push(`A vítima apresentava ${tecnico(data.chiefComplaint.trim())}`);
   }
 
   if (data.manualDescription === "Sim") {
@@ -94,23 +95,23 @@ function buildLocalDescription(data) {
   // texto antigo no campo. A trava de "não/nenhuma" cobre rascunhos
   // salvos de antes dos radios.
   if (data.hasInjuries !== "Não" && !isNegativeAnswer(data.injuries)) {
-    sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
+    sentences.push(`Durante a avaliação foram observados ${tecnico(data.injuries.trim())}`);
   }
   if (data.hasClinicalNotes !== "Não" && !isNegativeAnswer(data.clinicalNotes)) {
-    sentences.push(data.clinicalNotes.trim());
+    sentences.push(tecnico(data.clinicalNotes.trim()));
   }
   if (data.hasContinuousMeds !== "Não" && !isNegativeAnswer(data.continuousMeds)) {
-    sentences.push(`Faz uso de medicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
+    sentences.push(`Faz uso de medicamentos de uso contínuo: ${tecnico(data.continuousMeds.trim())}`);
   }
   if (data.hasHistory !== "Não" && !isNegativeAnswer(data.history)) {
-    sentences.push(`Histórico informado: ${data.history.trim()}`);
+    sentences.push(`Histórico informado: ${tecnico(data.history.trim())}`);
   }
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
     sentences.push(`Equipamento envolvido: ${data.equipment.trim()}`);
   }
 
   if (data.hasAllergies === "Sim" && !isNegativeAnswer(data.allergies)) {
-    sentences.push(`Informa ter alergia a ${data.allergies.trim()}`);
+    sentences.push(`Informa ter alergia a ${tecnico(data.allergies.trim())}`);
   } else {
     sentences.push("Nega alergia");
   }
@@ -141,7 +142,7 @@ function buildLocalOutcome(data) {
 
 function buildLocalActions(data) {
   const actions = data.actions.filter((action) => action !== "Outro");
-  if (data.actions.includes("Outro") && data.otherActions.trim()) actions.push(data.otherActions.trim());
+  if (data.actions.includes("Outro") && data.otherActions.trim()) actions.push(tecnico(data.otherActions.trim()));
   return actions.length ? actions.map((action) => `${action};`) : [""];
 }
 
