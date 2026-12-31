@@ -85,7 +85,7 @@ class AphReportGenerator extends HTMLElement {
       startMode: "base",
       arrivalSceneTime: "",
       victimName: "",
-      sex: "Masculino",
+      sex: "Não informado",
       age: "",
       birthDate: "",
       role: "",
@@ -395,7 +395,14 @@ h1 {
   font-weight: 900;
   box-shadow: var(--shadow-lg);
   cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.15s ease, filter 0.15s ease;
+}
+
+.checklist-top-fab.is-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .checklist-top-fab:hover {
@@ -760,6 +767,13 @@ textarea:focus {
 }
 
 /* ---------- Botões ---------- */
+
+/* No escuro o gradiente fica claro, entao o primario usa texto escuro.
+   A regra mora no seletor base (especificidade baixa) para secondary,
+   ghost e abas nao selecionadas manterem a cor propria. */
+:host([data-theme="dark"]) button {
+  color: #06121f;
+}
 
 button {
   border: 0;
@@ -1617,10 +1631,6 @@ button:disabled {
   --ring: 0 0 0 4px rgba(109, 184, 236, 0.25);
 }
 
-:host([data-theme="dark"]) button {
-  color: #06121f;
-}
-
 :host([data-theme="dark"]) .top-actions .view-button:hover {
   background: rgba(255, 255, 255, 0.08);
 }
@@ -1880,9 +1890,17 @@ button:disabled {
   }
 
   bindTopButtonEvents() {
-    this.shadowRoot.querySelector("[data-checklist-top]")?.addEventListener("click", () => {
+    const topFab = this.shadowRoot.querySelector("[data-checklist-top]");
+    topFab?.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+    // O botao de subir so aparece depois de rolar a pagina; no topo ele
+    // ficava sobre os campos da direita.
+    const updateTopFab = () => {
+      topFab?.classList.toggle("is-visible", window.scrollY > 400);
+    };
+    window.addEventListener("scroll", updateTopFab, { passive: true });
+    updateTopFab();
     // Seta flutuante para descer ao rodapé (onde está o botão Avançar).
     // Só aparece depois de uma falha de validação — igual ao do SAMU.
     this.shadowRoot.querySelector("[data-checklist-bottom]")?.addEventListener("click", () => {

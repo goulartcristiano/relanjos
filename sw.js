@@ -1,6 +1,6 @@
 // Service worker offline-first. Bump CACHE_NAME ao publicar mudancas
 // para os PWAs instalados descartarem o cache antigo.
-const CACHE_NAME = "relanjos-v13";
+const CACHE_NAME = "relanjos-v14";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
