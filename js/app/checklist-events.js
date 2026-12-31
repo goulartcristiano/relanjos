@@ -67,18 +67,10 @@ export function bindChecklistEvents(app, kind) {
     root.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
       button.addEventListener("click", (event) => {
         const target = event.currentTarget.dataset.checklistCategoryTarget;
-        // A aba Relatorio só abre com o checklist completo (todos os
-        // itens com V ou X), igual ao botão Avançar: nada de relatório
-        // gerado em branco pulando direto pela aba.
-        if (target === "report") {
-          saveChecklistState(app, kind);
-          const issue = getChecklistValidationIssue(app, kind, { allCategories: true });
-          if (issue) {
-            setActiveChecklistCategory(app, kind, issue.categoryId);
-            showChecklistValidationIssue(app, kind, issue);
-            return;
-          }
-        }
+        // Aba Relatorio abre direto, mesmo com item sem marcar: a
+        // pessoa pode querer so entrar para limpar o checklist.
+        // Quem barra item sem V/X e o botao Avancar (e o Gerar
+        // relatorio, que valida tudo antes de gerar).
         setActiveChecklistCategory(app, kind, target);
       });
     });

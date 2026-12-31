@@ -195,6 +195,14 @@ h1 {
   filter: none;
 }
 
+/* A aba ativa mantem o azul mesmo com o dedo/mouse em cima (no celular
+   o hover fica "grudado" depois do toque e apagava a aba selecionada
+   no tema escuro). */
+.top-actions .view-button.active:hover {
+  color: var(--on-brand, var(--white));
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+}
+
 .top-actions .view-button.active {
   color: var(--on-brand, var(--white));
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
@@ -854,6 +862,11 @@ button:disabled {
   filter: none;
 }
 
+.checklist-tab.active:hover {
+  color: var(--on-brand, var(--white));
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+}
+
 .checklist-tab.active {
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
   color: var(--on-brand, var(--white));
@@ -1497,6 +1510,10 @@ button:disabled {
 
 :host([data-theme="dark"]) .top-actions .view-button:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+
+:host([data-theme="dark"]) .top-actions .view-button.active:hover {
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
 }
 
 :host([data-theme="dark"]) input,

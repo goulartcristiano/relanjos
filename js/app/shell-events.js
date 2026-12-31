@@ -3,7 +3,7 @@
 // As telas em si ficam em report-events.js, checklist-events.js e
 // digital-book-events.js.
 import { bindReportEvents, updateConditionalFields } from "./report-events.js?v=20261231-3";
-import { bindChecklistEvents, getChecklistContext } from "./checklist-events.js?v=20261231-3";
+import { bindChecklistEvents, getChecklistContext } from "./checklist-events.js?v=20261231-4";
 import { bindDigitalBookEvents } from "./digital-book-events.js?v=20261231-1";
 
 export function bindAllEvents(app) {
