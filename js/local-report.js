@@ -7,7 +7,7 @@ import {
   getVictimSituation,
   stripConformeRelatoPrefix
 } from "./report-utils.js?v=20260701-14";
-import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-3";
+import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-4";
 
 export function buildLocalReport(data) {
   const lines = [

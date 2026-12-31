@@ -156,10 +156,17 @@ function preservarCaixa(original, tecnico) {
 }
 
 export function aplicarTermosTecnicos(texto) {
+  // Cada troca vira um marcador temporario, para o texto ja convertido
+  // nao ser reprocessado (ex.: "dor no peito" -> "dor toracica" nao pode
+  // virar "algia toracica" na troca seguinte de "dor").
+  const convertidos = [];
   let resultado = String(texto || "");
   for (const [comum, tecnico] of TROCAS) {
     const padrao = new RegExp(`(?<![\\p{L}])${escaparRegex(comum)}(?![\\p{L}])`, "giu");
-    resultado = resultado.replace(padrao, (achado) => preservarCaixa(achado, tecnico));
+    resultado = resultado.replace(padrao, (achado) => {
+      convertidos.push(preservarCaixa(achado, tecnico));
+      return `\u0001${convertidos.length - 1}\u0002`;
+    });
   }
-  return resultado;
+  return resultado.replace(/\u0001(\d+)\u0002/g, (_, indice) => convertidos[Number(indice)]);
 }

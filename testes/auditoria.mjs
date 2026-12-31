@@ -1,0 +1,109 @@
+// Auditoria: cenarios extremos do relatorio APH. node testes/auditoria.mjs
+import { buildLocalReport } from "../js/local-report.js";
+import { validateReportData } from "../js/validation.js";
+import { aplicarTermosTecnicos } from "../js/termos-tecnicos.js";
+
+const base = {
+  occurrenceType: "Caso Clínico", otherOccurrenceType: "", date: "2026-12-31",
+  dispatchTime: "08:10", location: "", equipmentInvolved: "Não", equipment: "",
+  startMode: "base", arrivalSceneTime: "", victimName: "Fulano", sex: "Masculino",
+  age: "35", birthDate: "1991-05-02", role: "Soldador", victimCompany: "Empresa X",
+  manualDescription: "Não", simpleDescription: "", victimSituation: "Deambulando",
+  otherVictimSituation: "", generalState: "LOC", chiefComplaint: "",
+  hasInjuries: "Não", injuries: "", hasClinicalNotes: "Não", clinicalNotes: "",
+  hasContinuousMeds: "Não", continuousMeds: "", hasHistory: "Não", history: "",
+  hasAllergies: "Não", allergies: "", bp: "120x80", hr: "80", rr: "16",
+  spo2: "98", hgt: "110", glasgow: "15",
+  actions: ["Aferição dos sinais vitais", "Orientações à vítima"], otherActions: "",
+  destination: "released", hospital: "", receiverName: "", receiverRole: "Médico",
+  receiverRegistry: "", hospitalDepartureTime: "", hospitalArrivalTime: "",
+  otherDestination: "", finishTime: "08:40", baseArrivalTime: "08:45",
+  driverRescuer: "Cristiano", rescuer: "Colega", report: ""
+};
+const desc = (d) => buildLocalReport(d).split("*Descrição:*")[1].split("*Sinais Vitais:*")[0].trim();
+let falhas = 0;
+const confere = (nome, cond, detalhe="") => { console.log(`${cond?"OK  ":"ERRO"} ${nome}${detalhe?" -> "+detalhe:""}`); if(!cond) falhas++; };
+
+// 1. Formulario vazio (so padroes): nao pode quebrar nem gerar frase torta
+const vazio = { ...base, victimName:"", age:"", birthDate:"", role:"", victimCompany:"",
+  victimSituation:"", bp:"", hr:"", rr:"", spo2:"", hgt:"", glasgow:"",
+  actions:[], date:"", dispatchTime:"", finishTime:"", baseArrivalTime:"", driverRescuer:"", rescuer:"" };
+const tVazio = buildLocalReport(vazio);
+confere("vazio gera texto", tVazio.length > 50);
+confere("vazio: descricao coerente", desc(vazio).includes("LOC") && desc(vazio).includes("Nega alergia"), desc(vazio));
+confere("vazio: validacao acusa obrigatorios", validateReportData(vazio).length >= 5,
+  validateReportData(vazio).map(e=>e.field).join(","));
+
+// 2. Destinos
+for (const [dest, extra, trecho] of [
+  ["hospital", {destination:"hospital",hospital:"Hospital de Imbituba",receiverName:"Maria",receiverRole:"Enfermeira",receiverRegistry:"12345",hospitalDepartureTime:"08:50",hospitalArrivalTime:"09:10"}, "conduzida ao hospital Hospital de Imbituba, sendo recebida por Enfermeira Maria, COREN 12345"],
+  ["recusa", {destination:"refusal"}, "recusou encaminhamento"],
+  ["liberada", {destination:"released"}, "permaneceu no local/base"],
+  ["outro", {destination:"other",otherDestination:"encaminhada pela empresa"}, "encaminhada pela empresa"]
+]) confere(`destino ${dest}`, desc({...base,...extra}).includes(trecho), desc({...base,...extra}).slice(-160));
+
+// 3. Cena (deslocamento) x base
+const cena = {...base, startMode:"scene", location:"Cais 2", arrivalSceneTime:"08:25"};
+confere("cena: local no cabecalho", buildLocalReport(cena).includes("*Local:* Cais 2"));
+confere("cena: J10 chegada", buildLocalReport(cena).includes("*J10-* 08:25hs Chegada ao Local"));
+confere("base: sem J10 de cena", !buildLocalReport(base).includes("Chegada ao Local da Ocorrência"));
+
+// 4. Linha do tempo virando meia-noite e erro de ordem
+const meiaNoite = {...base, dispatchTime:"23:50", finishTime:"00:20", baseArrivalTime:"00:35"};
+confere("meia-noite nao acusa erro", validateReportData(meiaNoite).length===0, JSON.stringify(validateReportData(meiaNoite)));
+const ordemErrada = {...base, dispatchTime:"10:00", finishTime:"09:00"};
+confere("ordem errada acusa", validateReportData(ordemErrada).some(e=>e.field==="finishTime"));
+
+// 5. Sinais vitais com unidade ja digitada / formatos livres
+const sv = buildLocalReport({...base, bp:"120x80mmHg", hr:"80 bpm", spo2:"98%", hgt:"110mg/dL"});
+confere("unidade nao duplica", sv.includes("PA: 120x80mmHg") && sv.includes("FC: 80 bpm") && sv.includes("SpO₂: 98%") && sv.includes("HGT: 110mg/dL"),
+  sv.split("*Sinais Vitais:*")[1].split("*Ação")[0].replace(/\n/g," | "));
+
+// 6. Idade com e sem "anos"
+confere("idade 35 -> 35 anos", buildLocalReport(base).includes("*Idade:* 35 anos"));
+confere("idade '35 anos' nao duplica", buildLocalReport({...base,age:"35 anos"}).includes("*Idade:* 35 anos"));
+
+// 7. Radios Sim sem preencher: validacao barra os 5
+for (const [campo, extra] of [
+  ["injuries",{hasInjuries:"Sim"}],["clinicalNotes",{hasClinicalNotes:"Sim"}],
+  ["continuousMeds",{hasContinuousMeds:"Sim"}],["history",{hasHistory:"Sim"}],
+  ["allergies",{hasAllergies:"Sim"}]
+]) confere(`Sim sem texto barra (${campo})`, validateReportData({...base,...extra}).some(e=>e.field===campo));
+
+// 8. Dicionario: armadilhas
+const casos = [
+  ["dor", "algia"], ["DOR", "ALGIA"], ["Dor", "Algia"],
+  ["dormindo", "dormindo"], ["adorável", "adorável"],
+  ["dor de cabeça forte", "cefaleia forte"],
+  ["dor no peito e dor lombar", "dor torácica e lombalgia"],
+  ["vomitou 2x", "apresentou êmese 2x"],
+  ["sangramento", "sangramento"],
+  ["sangramento no ouvido esquerdo", "otorragia esquerda"],
+  ["cefaleia", "cefaleia"], ["LOC", "LOC"],
+  ["pressao alta", "hipertensão"], ["inchaço", "edema"]
+];
+for (const [entrada, esperado] of casos)
+  confere(`termo "${entrada}"`, aplicarTermosTecnicos(entrada)===esperado, aplicarTermosTecnicos(entrada));
+
+// 9. Relato da vitima intocado mesmo com termos do dicionario
+const relato = desc({...base, manualDescription:"Sim", simpleDescription:"sentiu dor e vomitou"});
+confere("relato intocado", relato.includes("Conforme relato, sentiu dor e vomitou"), relato);
+
+// 10. Equipamento envolvido
+const equip = buildLocalReport({...base, equipmentInvolved:"Sim", equipment:"empilhadeira"});
+confere("equipamento no cabecalho e descricao", equip.includes("*Equipamento envolvido:* empilhadeira") && equip.includes("Equipamento envolvido: empilhadeira"));
+
+// 11. Tipo Outros e situacao Outros
+confere("tipo Outros usa texto livre", buildLocalReport({...base,occurrenceType:"Outros",otherOccurrenceType:"Afogamento"}).includes("*Ocorrência:* Afogamento"));
+confere("situacao Outros usa texto livre", desc({...base,victimSituation:"Outros",otherVictimSituation:"em pé, apoiado"}).includes("em pé, apoiado"));
+
+// 12. Acoes: Outro livre + lista vazia
+confere("outra conduta entra", buildLocalReport({...base,actions:["Outro"],otherActions:"tala improvisada"}).includes("tala improvisada;"));
+const semAcoes = buildLocalReport({...base,actions:[]});
+confere("sem condutas nao quebra", semAcoes.includes("*Ação Imediata:*"));
+
+// 13. Texto com asterisco/quebra de linha digitado (WhatsApp)
+const asterisco = desc({...base, chiefComplaint:"dor *forte*"});
+console.log("INFO asterisco na queixa ->", asterisco.match(/apresentando[^.]*/)?.[0]);
+
+console.log(falhas ? `\n${falhas} ERRO(S)` : "\nTUDO OK");
