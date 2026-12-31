@@ -22,6 +22,12 @@ export function validateReportData(data) {
   if (data.equipmentInvolved === "Sim" && !data.equipment.trim()) {
     errors.push({ field: "equipment", message: "Informe o equipamento envolvido." });
   }
+  if (data.hasInjuries === "Sim" && !data.injuries.trim()) {
+    errors.push({ field: "injuries", message: "Descreva as lesões encontradas ou selecione Não." });
+  }
+  if (data.hasClinicalNotes === "Sim" && !data.clinicalNotes.trim()) {
+    errors.push({ field: "clinicalNotes", message: "Descreva as observações clínicas ou selecione Não." });
+  }
   if (data.manualDescription === "Sim" && !stripConformeRelatoPrefix(data.simpleDescription).trim()) {
     errors.push({ field: "simpleDescription", message: "Preencha a descrição manual ou selecione Não." });
   }

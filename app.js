@@ -1,7 +1,7 @@
-import { buildLocalReport } from "./js/local-report.js?v=20260701-14";
+import { buildLocalReport } from "./js/local-report.js?v=20261231-1";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
-import { validateReportData } from "./js/validation.js?v=20260629-7";
+import { validateReportData } from "./js/validation.js?v=20261231-1";
 import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
@@ -88,9 +88,11 @@ class AphReportGenerator extends HTMLElement {
       simpleDescription: "",
       victimSituation: "",
       otherVictimSituation: "",
-      generalState: "",
+      generalState: "LOC (Lúcido, Orientado e Consciente)",
       chiefComplaint: "",
+      hasInjuries: "Não",
       injuries: "",
+      hasClinicalNotes: "Não",
       clinicalNotes: "",
       continuousMeds: "",
       history: "",
@@ -678,6 +680,11 @@ textarea:focus {
 }
 
 /* ---------- Opções de escolha (radio / checkbox) ---------- */
+
+.choice-label {
+  margin: 14px 0 6px;
+  font-weight: 600;
+}
 
 .choice-group {
   display: grid;
@@ -1770,6 +1777,19 @@ button:disabled {
       button.addEventListener("click", () => this.copyReport());
     });
 
+    // Mesmo padrão dos checklists: wa.me sem número abre o WhatsApp e a
+    // pessoa escolhe o grupo na hora.
+    this.shadowRoot.querySelectorAll("[data-whatsapp]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const report = this.getReportText();
+        if (!report.trim()) {
+          this.setStatus("Gere o relatório antes de enviar.", "error");
+          return;
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(report)}`, "_blank");
+      });
+    });
+
     this.shadowRoot.querySelectorAll('textarea[name="simpleDescription"]').forEach((field) => {
       field.addEventListener("input", (event) => {
         if (this.collectFormData().manualDescription !== "Sim") return;
@@ -2374,6 +2394,8 @@ button:disabled {
     this.toggle("[data-scene-fields]", data.startMode === "scene");
     this.toggle("[data-equipment-fields]", data.equipmentInvolved === "Sim");
     this.toggle("[data-manual-description-fields]", data.manualDescription === "Sim");
+    this.toggle("[data-injuries-fields]", data.hasInjuries === "Sim");
+    this.toggle("[data-clinical-notes-fields]", data.hasClinicalNotes === "Sim");
     this.toggle("[data-other-victim-situation]", data.victimSituation === "Outros");
     this.toggle("[data-other-actions]", data.actions.includes("Outro"));
     this.toggle("[data-hospital-fields]", data.destination === "hospital");

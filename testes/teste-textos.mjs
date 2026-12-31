@@ -1,0 +1,65 @@
+// Testes dos textos do relatorio APH com varias formas de preenchimento.
+// Rodar: node testes/teste-textos.mjs
+import { buildLocalReport } from "../js/local-report.js";
+
+const base = {
+  occurrenceType: "Trauma", otherOccurrenceType: "", date: "2026-12-31",
+  dispatchTime: "08:10", location: "", equipmentInvolved: "Não", equipment: "",
+  startMode: "base", arrivalSceneTime: "", victimName: "Fulano de Tal",
+  sex: "Masculino", age: "35", birthDate: "1991-05-02", role: "Soldador",
+  victimCompany: "Empresa X", manualDescription: "Não", simpleDescription: "",
+  victimSituation: "Deambulando", otherVictimSituation: "", generalState: "LOC (Lúcido, Orientado e Consciente)",
+  chiefComplaint: "", hasInjuries: "Não", injuries: "", hasClinicalNotes: "Não", clinicalNotes: "", continuousMeds: "",
+  history: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
+  glasgow: "15", actions: ["Aferição dos sinais vitais"], otherActions: "",
+  destination: "released", hospital: "", receiverName: "", receiverRole: "Médico",
+  receiverRegistry: "", hospitalDepartureTime: "", hospitalArrivalTime: "",
+  otherDestination: "", finishTime: "08:40", baseArrivalTime: "08:45",
+  driverRescuer: "Cristiano", rescuer: "Colega", report: ""
+};
+
+const casos = [
+  ["1. Trauma completo, Sim nos dois radios", {
+    hasInjuries: "Sim", hasClinicalNotes: "Sim",
+    chiefComplaint: "dor no joelho direito",
+    injuries: "escoriações no joelho direito e hematoma no antebraço",
+    clinicalNotes: "Sem sinais de fratura. Mobilidade preservada",
+    continuousMeds: "Losartana 50mg", history: "Hipertensão"
+  }],
+  ["2. Rascunho antigo com NAO escrito (sem radio Sim)", {
+    chiefComplaint: "dor lombar", injuries: "NÃO", clinicalNotes: "Não"
+  }],
+  ["2b. Radio Sim mas escreveu 'nao tem' (trava segura)", {
+    chiefComplaint: "dor lombar", hasInjuries: "Sim", injuries: "nao tem",
+    hasClinicalNotes: "Sim", clinicalNotes: "nenhuma"
+  }],
+  ["3. Variacoes de nao: nao / Nao tem / nenhuma / sem lesoes / -", {
+    injuries: "nao tem", clinicalNotes: "nenhuma"
+  }],
+  ["4. Caso clinico, lesoes Nao, observacao Sim", {
+    occurrenceType: "Caso Clínico", chiefComplaint: "mal-estar e tontura",
+    hasClinicalNotes: "Sim", clinicalNotes: "Pele fria e sudorese"
+  }],
+  ["5. Mal subito, tudo em branco na avaliacao", {
+    occurrenceType: "Mal súbito", victimSituation: "Sentado"
+  }],
+  ["6. Relato manual + lesoes com ponto final", {
+    manualDescription: "Sim", hasInjuries: "Sim", hasClinicalNotes: "Sim",
+    simpleDescription: "Conforme relato, escorregou na escada e caiu sentado.",
+    injuries: "dor à palpação na região lombar.",
+    clinicalNotes: "Deambula com dificuldade"
+  }],
+  ["7. Estado geral livre + queixa vazia", {
+    generalState: "Sonolento, responde a estímulos verbais", chiefComplaint: ""
+  }],
+  ["8. Lesoes com maiuscula e observacao sem ponto", {
+    hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",
+    clinicalNotes: "Sangramento controlado com compressão"
+  }]
+];
+
+for (const [nome, extra] of casos) {
+  const texto = buildLocalReport({ ...base, ...extra });
+  const descricao = texto.split("*Descrição:*")[1].split("*Sinais Vitais:*")[0].trim();
+  console.log(`\n=== ${nome}\n${descricao}`);
+}

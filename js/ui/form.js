@@ -7,7 +7,7 @@ import {
   selectField,
   textareaField
 } from "./fields.js?v=20260701-16";
-import { formButtonsTemplate } from "./buttons.js?v=20261108-3";
+import { formButtonsTemplate } from "./buttons.js?v=20261231-1";
 import { escapeAttr } from "./html.js?v=20260629-7";
 
 const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
@@ -104,8 +104,24 @@ export function formTemplate(state) {
         </div>
         <div class="fields">
           ${inputField(state, "Queixa principal", "chiefComplaint")}
-          ${inputField(state, "Lesões encontradas", "injuries")}
-          ${inputField(state, "Observações clínicas relevantes", "clinicalNotes")}
+        </div>
+        <p class="choice-label">Lesões encontradas?</p>
+        <div class="choice-group">
+          ${radioField(state, "hasInjuries", "Não", "Não")}
+          ${radioField(state, "hasInjuries", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-injuries-fields hidden>
+          ${inputField(state, "Quais lesões foram encontradas", "injuries")}
+        </div>
+        <p class="choice-label">Observações clínicas relevantes?</p>
+        <div class="choice-group">
+          ${radioField(state, "hasClinicalNotes", "Não", "Não")}
+          ${radioField(state, "hasClinicalNotes", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-clinical-notes-fields hidden>
+          ${inputField(state, "Quais observações clínicas", "clinicalNotes")}
+        </div>
+        <div class="fields">
           ${inputField(state, "Medicamentos de uso contínuo", "continuousMeds")}
           ${inputField(state, "Histórico informado pela vítima", "history")}
         </div>

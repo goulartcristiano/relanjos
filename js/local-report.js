@@ -89,8 +89,15 @@ function buildLocalDescription(data) {
       sentences.push(`Conforme relato, ${simpleDescription}`);
     }
   }
-  if (data.injuries.trim()) sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
-  if (data.clinicalNotes.trim()) sentences.push(data.clinicalNotes.trim());
+  // Radio Sim/Não manda: com "Não" a frase nem entra, mesmo se sobrou
+  // texto antigo no campo. A trava de "não/nenhuma" cobre rascunhos
+  // salvos de antes dos radios.
+  if (data.hasInjuries !== "Não" && !isNegativeAnswer(data.injuries)) {
+    sentences.push(`Durante a avaliação foram observados ${data.injuries.trim()}`);
+  }
+  if (data.hasClinicalNotes !== "Não" && !isNegativeAnswer(data.clinicalNotes)) {
+    sentences.push(data.clinicalNotes.trim());
+  }
   if (data.continuousMeds.trim()) sentences.push(`Faz uso de medicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
   if (data.history.trim()) sentences.push(`Histórico informado: ${data.history.trim()}`);
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
@@ -156,4 +163,15 @@ function formatAge(value) {
 
 function formatHeaderTime(value) {
   return value ? `${value}hs` : "";
+}
+
+// Respostas que significam "não tem nada": não viram frase no relatório.
+function isNegativeAnswer(value) {
+  const text = String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[.!]+$/, "");
+  return !text || /^(nao|nao tem|nenhuma|nenhum|sem lesoes|sem observacoes|nada|-)$/.test(text);
 }
