@@ -121,9 +121,21 @@ export function formTemplate(state) {
         <div class="fields" data-clinical-notes-fields hidden>
           ${inputField(state, "Quais observações clínicas", "clinicalNotes")}
         </div>
-        <div class="fields">
-          ${inputField(state, "Medicamentos de uso contínuo", "continuousMeds")}
-          ${inputField(state, "Histórico informado pela vítima", "history")}
+        <p class="choice-label">Medicamentos de uso contínuo?</p>
+        <div class="choice-group">
+          ${radioField(state, "hasContinuousMeds", "Não", "Não")}
+          ${radioField(state, "hasContinuousMeds", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-continuous-meds-fields hidden>
+          ${inputField(state, "Quais medicamentos", "continuousMeds")}
+        </div>
+        <p class="choice-label">Histórico informado pela vítima?</p>
+        <div class="choice-group">
+          ${radioField(state, "hasHistory", "Não", "Não")}
+          ${radioField(state, "hasHistory", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-history-fields hidden>
+          ${inputField(state, "Qual histórico", "history")}
         </div>
       </section>
 

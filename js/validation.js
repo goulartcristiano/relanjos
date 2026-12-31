@@ -28,6 +28,12 @@ export function validateReportData(data) {
   if (data.hasClinicalNotes === "Sim" && !data.clinicalNotes.trim()) {
     errors.push({ field: "clinicalNotes", message: "Descreva as observações clínicas ou selecione Não." });
   }
+  if (data.hasContinuousMeds === "Sim" && !data.continuousMeds.trim()) {
+    errors.push({ field: "continuousMeds", message: "Informe os medicamentos de uso contínuo ou selecione Não." });
+  }
+  if (data.hasHistory === "Sim" && !data.history.trim()) {
+    errors.push({ field: "history", message: "Informe o histórico ou selecione Não." });
+  }
   if (data.manualDescription === "Sim" && !stripConformeRelatoPrefix(data.simpleDescription).trim()) {
     errors.push({ field: "simpleDescription", message: "Preencha a descrição manual ou selecione Não." });
   }

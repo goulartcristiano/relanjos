@@ -10,7 +10,7 @@ const base = {
   victimCompany: "Empresa X", manualDescription: "Não", simpleDescription: "",
   victimSituation: "Deambulando", otherVictimSituation: "", generalState: "LOC (Lúcido, Orientado e Consciente)",
   chiefComplaint: "", hasInjuries: "Não", injuries: "", hasClinicalNotes: "Não", clinicalNotes: "", continuousMeds: "",
-  history: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
+  hasContinuousMeds: "Não", hasHistory: "Não", history: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
   glasgow: "15", actions: ["Aferição dos sinais vitais"], otherActions: "",
   destination: "released", hospital: "", receiverName: "", receiverRole: "Médico",
   receiverRegistry: "", hospitalDepartureTime: "", hospitalArrivalTime: "",
@@ -24,7 +24,7 @@ const casos = [
     chiefComplaint: "dor no joelho direito",
     injuries: "escoriações no joelho direito e hematoma no antebraço",
     clinicalNotes: "Sem sinais de fratura. Mobilidade preservada",
-    continuousMeds: "Losartana 50mg", history: "Hipertensão"
+    hasContinuousMeds: "Sim", continuousMeds: "Losartana 50mg", hasHistory: "Sim", history: "Hipertensão"
   }],
   ["2. Rascunho antigo com NAO escrito (sem radio Sim)", {
     chiefComplaint: "dor lombar", injuries: "NÃO", clinicalNotes: "Não"
@@ -51,6 +51,9 @@ const casos = [
   }],
   ["7. Estado geral livre + queixa vazia", {
     generalState: "Sonolento, responde a estímulos verbais", chiefComplaint: ""
+  }],
+  ["7b. Medicamentos/historico com NAO escrito (rascunho antigo)", {
+    chiefComplaint: "dor no peito", continuousMeds: "NÃO", history: "nao tem"
   }],
   ["8. Lesoes com maiuscula e observacao sem ponto", {
     hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",

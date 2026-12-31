@@ -98,8 +98,12 @@ function buildLocalDescription(data) {
   if (data.hasClinicalNotes !== "Não" && !isNegativeAnswer(data.clinicalNotes)) {
     sentences.push(data.clinicalNotes.trim());
   }
-  if (data.continuousMeds.trim()) sentences.push(`Faz uso de medicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
-  if (data.history.trim()) sentences.push(`Histórico informado: ${data.history.trim()}`);
+  if (data.hasContinuousMeds !== "Não" && !isNegativeAnswer(data.continuousMeds)) {
+    sentences.push(`Faz uso de medicamentos de uso contínuo: ${data.continuousMeds.trim()}`);
+  }
+  if (data.hasHistory !== "Não" && !isNegativeAnswer(data.history)) {
+    sentences.push(`Histórico informado: ${data.history.trim()}`);
+  }
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
     sentences.push(`Equipamento envolvido: ${data.equipment.trim()}`);
   }
