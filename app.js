@@ -88,7 +88,7 @@ class AphReportGenerator extends HTMLElement {
       simpleDescription: "",
       victimSituation: "",
       otherVictimSituation: "",
-      generalState: "LOC (Lúcido, Orientado e Consciente)",
+      generalState: "LOC",
       chiefComplaint: "",
       hasInjuries: "Não",
       injuries: "",
@@ -1789,6 +1789,20 @@ button:disabled {
           return;
         }
         window.open(`https://wa.me/?text=${encodeURIComponent(report)}`, "_blank");
+      });
+    });
+
+    // Estado geral vem "LOC": clicar apaga pra digitar outro estado;
+    // sair do campo vazio volta "LOC" (nunca vai vazio pro relatório).
+    this.shadowRoot.querySelectorAll('input[name="generalState"]').forEach((field) => {
+      field.addEventListener("focus", () => {
+        if (field.value.trim() === "LOC") field.value = "";
+      });
+      field.addEventListener("blur", () => {
+        if (!field.value.trim()) {
+          field.value = "LOC";
+          this.saveState();
+        }
       });
     });
 

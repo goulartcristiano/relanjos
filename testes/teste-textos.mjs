@@ -8,7 +8,7 @@ const base = {
   startMode: "base", arrivalSceneTime: "", victimName: "Fulano de Tal",
   sex: "Masculino", age: "35", birthDate: "1991-05-02", role: "Soldador",
   victimCompany: "Empresa X", manualDescription: "Não", simpleDescription: "",
-  victimSituation: "Deambulando", otherVictimSituation: "", generalState: "LOC (Lúcido, Orientado e Consciente)",
+  victimSituation: "Deambulando", otherVictimSituation: "", generalState: "LOC",
   chiefComplaint: "", hasInjuries: "Não", injuries: "", hasClinicalNotes: "Não", clinicalNotes: "", continuousMeds: "",
   hasContinuousMeds: "Não", hasHistory: "Não", history: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
   glasgow: "15", actions: ["Aferição dos sinais vitais"], otherActions: "",
