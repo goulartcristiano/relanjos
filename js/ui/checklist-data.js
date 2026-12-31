@@ -255,7 +255,10 @@ export const CHECKLIST_PROFILES = {
     detailInputType: "date",
     reportHeading: "Itens faltantes e validades identificadas:",
     emptyMessage: "Nenhum item faltante ou validade registrada no checklist.",
-    categories: ALMOX_CHECKLIST_CATEGORIES
+    categories: ALMOX_CHECKLIST_CATEGORIES,
+    // Igual ao VTR: botão "Avançar" no fim do checklist, só passa para
+    // a aba Relatorio quando todos os itens estão marcados com V ou X.
+    sequentialNavigation: true
   }
 };
 

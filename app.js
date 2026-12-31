@@ -12,7 +12,7 @@ import {
   CHECKLIST_CATEGORIES,
   ALMOX_CHECKLIST_CATEGORIES,
   CHECKLIST_PROFILES
-} from "./js/ui/checklist-data.js?v=20261211-1";
+} from "./js/ui/checklist-data.js?v=20261231-1";
 import { checklistTemplate } from "./js/ui/checklist.js?v=20261211-1";
 import {
   buildDigitalBookReport,
@@ -1882,7 +1882,20 @@ button:disabled {
 
     root.querySelectorAll("[data-checklist-category-target]").forEach((button) => {
       button.addEventListener("click", (event) => {
-        this.setActiveChecklistCategory(kind, event.currentTarget.dataset.checklistCategoryTarget);
+        const target = event.currentTarget.dataset.checklistCategoryTarget;
+        // A aba Relatorio só abre com o checklist completo (todos os
+        // itens com V ou X), igual ao botão Avançar: nada de relatório
+        // gerado em branco pulando direto pela aba.
+        if (target === "report") {
+          this.saveChecklistState(kind);
+          const issue = this.getChecklistValidationIssue(kind, { allCategories: true });
+          if (issue) {
+            this.setActiveChecklistCategory(kind, issue.categoryId);
+            this.showChecklistValidationIssue(kind, issue);
+            return;
+          }
+        }
+        this.setActiveChecklistCategory(kind, target);
       });
     });
 
@@ -1951,6 +1964,12 @@ button:disabled {
 
     root.querySelector("[data-checklist-build]")?.addEventListener("click", () => {
       this.saveChecklistState(kind);
+      const issue = this.getChecklistValidationIssue(kind, { allCategories: true });
+      if (issue) {
+        this.setActiveChecklistCategory(kind, issue.categoryId);
+        this.showChecklistValidationIssue(kind, issue);
+        return;
+      }
       const { state, profile } = this.getChecklistContext(kind);
       const report = buildMissingItemsReport(state, profile);
       const output = root.querySelector("[data-checklist-output]");
@@ -2264,18 +2283,20 @@ button:disabled {
 
   // Devolve o primeiro item sem marcação na categoria atual do checklist,
   // ou null quando todos estão marcados com V (tem) ou X (não tem).
-  getChecklistValidationIssue(kind) {
+  getChecklistValidationIssue(kind, { allCategories = false } = {}) {
     const { state } = this.getChecklistContext(kind);
-    const category = (state.categories || []).find(
-      (entry) => entry.id === state.activeCategory
-    );
-    if (!category) return null;
-    for (const entry of category.items || []) {
-      if (entry.status !== "has" && entry.status !== "missing") {
-        return {
-          message: `Informe se o item "${entry.label}" está disponível ou não.`,
-          selector: `[data-checklist-row="${CSS.escape(entry.id)}"] .inventory-radio--has input`
-        };
+    const categories = allCategories
+      ? (state.categories || [])
+      : (state.categories || []).filter((entry) => entry.id === state.activeCategory);
+    for (const category of categories) {
+      for (const entry of category.items || []) {
+        if (entry.status !== "has" && entry.status !== "missing") {
+          return {
+            categoryId: category.id,
+            message: `Informe se o item "${entry.label}" está disponível ou não.`,
+            selector: `[data-checklist-row="${CSS.escape(entry.id)}"] .inventory-radio--has input`
+          };
+        }
       }
     }
     return null;
