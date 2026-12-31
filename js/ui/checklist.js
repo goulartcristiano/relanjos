@@ -130,10 +130,10 @@ function renderItemCard(entry, profile = {}) {
   const extraObservationId = `extra_observation_${entry.id}`;
   const observationHidden = !observation;
   const extraObservationHidden = !extraObservation;
-  const hasSymbol = hasChecked ? "V" : "";
-  const missingSymbol = missingChecked ? "X" : "";
-  const hasStyle = hasChecked ? 'style="color:#18f000;"' : "";
-  const missingStyle = missingChecked ? 'style="color:#ff1d1d;"' : "";
+  // V e X sempre visiveis (cinza quando nao marcado, colorido quando
+  // marcado): sem isso a pessoa nao sabe qual botao e qual.
+  const hasSymbol = "V";
+  const missingSymbol = "X";
   const titleText = entry.unitLabel === "bar"
     ? `${entry.label} - ${entry.expectedText}`
     : `${entry.expectedText} ${entry.label}`;
@@ -160,11 +160,11 @@ function renderItemCard(entry, profile = {}) {
       <div class="inventory-controls">
         <label class="inventory-radio inventory-radio--has">
           <input type="radio" name="status_${escapeAttr(entry.id)}" value="has" ${hasChecked ? "checked" : ""} aria-label="${escapeAttr(entry.label)} tem">
-          <span class="${hasChecked ? "is-active" : ""}" ${hasStyle}>${hasSymbol}</span>
+          <span class="${hasChecked ? "is-active" : ""}">${hasSymbol}</span>
         </label>
         <label class="inventory-radio inventory-radio--missing">
           <input type="radio" name="status_${escapeAttr(entry.id)}" value="missing" ${missingChecked ? "checked" : ""} aria-label="${escapeAttr(entry.label)} não tem">
-          <span class="${missingChecked ? "is-active" : ""}" ${missingStyle}>${missingSymbol}</span>
+          <span class="${missingChecked ? "is-active" : ""}">${missingSymbol}</span>
         </label>
         <label class="inventory-count">
           <input

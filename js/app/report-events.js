@@ -15,7 +15,7 @@ import {
   toBrazilDateDisplay,
   toDateInputValue
 } from "../ui/date.js?v=20261231-1";
-import { bindAllEvents, copyText, observeViewportContent, setStatus, updateViewportHeight } from "./shell-events.js?v=20261231-2";
+import { bindAllEvents, copyText, observeViewportContent, setStatus, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-3";
 
 export function bindReportEvents(app) {
     const form = app.shadowRoot.querySelector("form");
@@ -260,38 +260,7 @@ export function showValidationErrors(app, errors) {
     }
   }
 
-export function showErrorBubble(app, field, message) {
-    hideErrorBubble(app);
-    const bubble = document.createElement("div");
-    bubble.className = "error-bubble";
-    bubble.textContent = message;
-    bubble.setAttribute("role", "alert");
-    app.shadowRoot.appendChild(bubble);
-    const place = () => {
-      const rect = field.getBoundingClientRect();
-      bubble.style.left = `${Math.max(8, rect.left)}px`;
-      bubble.style.top = `${rect.bottom + 8}px`;
-      bubble.style.maxWidth = `${Math.min(rect.width, window.innerWidth - 16)}px`;
-    };
-    place();
-    // Reposiciona enquanto a rolagem suave acontece e ao rolar depois.
-    app.errorBubblePlace = place;
-    window.addEventListener("scroll", place, { passive: true });
-    window.addEventListener("resize", place);
-    app.errorBubbleTimer = window.setTimeout(() => hideErrorBubble(app), 6000);
-    field.addEventListener("input", () => hideErrorBubble(app), { once: true });
-    field.addEventListener("change", () => hideErrorBubble(app), { once: true });
-  }
 
-export function hideErrorBubble(app) {
-    if (app.errorBubbleTimer) window.clearTimeout(app.errorBubbleTimer);
-    if (app.errorBubblePlace) {
-      window.removeEventListener("scroll", app.errorBubblePlace);
-      window.removeEventListener("resize", app.errorBubblePlace);
-      app.errorBubblePlace = null;
-    }
-    app.shadowRoot.querySelector(".error-bubble")?.remove();
-  }
 
 export function clearForm(app) {
     if (!window.confirm("Limpar todos os dados do formulário?")) return;

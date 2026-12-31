@@ -1004,11 +1004,14 @@ button:disabled {
   min-height: 72px;
   border: 2px solid var(--line-strong);
   border-radius: 16px;
-  background: #fbfdff;
+  background: var(--soft);
   font-size: 1.9rem;
   font-weight: 900;
   user-select: none;
-  color: var(--ink);
+  /* V/X sempre visiveis: cinza apagado sem marcar, colorido ao marcar
+     (regras --has/--missing abaixo). */
+  color: var(--muted);
+  opacity: 0.55;
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -1027,6 +1030,7 @@ button:disabled {
 .inventory-radio--has input:checked + span,
 .inventory-radio--has span.is-active {
   color: #18f000;
+  opacity: 1;
   border-color: #18f000;
   background: #f2fdee;
 }
@@ -1034,6 +1038,7 @@ button:disabled {
 .inventory-radio--missing input:checked + span,
 .inventory-radio--missing span.is-active {
   color: #ff1d1d;
+  opacity: 1;
   border-color: #ff1d1d;
   background: #fff1f0;
 }

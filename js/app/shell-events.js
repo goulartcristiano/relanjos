@@ -2,8 +2,8 @@
 // flutuantes de subir/descer, altura do painel e copia de texto.
 // As telas em si ficam em report-events.js, checklist-events.js e
 // digital-book-events.js.
-import { bindReportEvents, updateConditionalFields } from "./report-events.js?v=20261231-2";
-import { bindChecklistEvents, getChecklistContext } from "./checklist-events.js?v=20261231-2";
+import { bindReportEvents, updateConditionalFields } from "./report-events.js?v=20261231-3";
+import { bindChecklistEvents, getChecklistContext } from "./checklist-events.js?v=20261231-3";
 import { bindDigitalBookEvents } from "./digital-book-events.js?v=20261231-1";
 
 export function bindAllEvents(app) {
@@ -146,4 +146,40 @@ export function setStatus(app, message, type = "", selector = "[data-status]") {
   if (!status) return;
   status.textContent = message;
   status.className = `status ${type}`.trim();
+}
+
+// Balao de erro flutuante colado no campo errado (mesmo aviso em toda
+// a aplicacao: relatorio APH e checklists). Acompanha a rolagem, some
+// em 6 segundos ou ao comecar a corrigir o campo.
+export function showErrorBubble(app, field, message) {
+  hideErrorBubble(app);
+  const bubble = document.createElement("div");
+  bubble.className = "error-bubble";
+  bubble.textContent = message;
+  bubble.setAttribute("role", "alert");
+  app.shadowRoot.appendChild(bubble);
+  const place = () => {
+    const rect = field.getBoundingClientRect();
+    bubble.style.left = `${Math.max(8, rect.left)}px`;
+    bubble.style.top = `${rect.bottom + 8}px`;
+    bubble.style.maxWidth = `${Math.min(rect.width, window.innerWidth - 16)}px`;
+  };
+  place();
+  // Reposiciona enquanto a rolagem suave acontece e ao rolar depois.
+  app.errorBubblePlace = place;
+  window.addEventListener("scroll", place, { passive: true });
+  window.addEventListener("resize", place);
+  app.errorBubbleTimer = window.setTimeout(() => hideErrorBubble(app), 6000);
+  field.addEventListener("input", () => hideErrorBubble(app), { once: true });
+  field.addEventListener("change", () => hideErrorBubble(app), { once: true });
+}
+
+export function hideErrorBubble(app) {
+  if (app.errorBubbleTimer) window.clearTimeout(app.errorBubbleTimer);
+  if (app.errorBubblePlace) {
+    window.removeEventListener("scroll", app.errorBubblePlace);
+    window.removeEventListener("resize", app.errorBubblePlace);
+    app.errorBubblePlace = null;
+  }
+  app.shadowRoot.querySelector(".error-bubble")?.remove();
 }

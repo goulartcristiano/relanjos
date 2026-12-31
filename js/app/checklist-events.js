@@ -11,8 +11,8 @@ import {
   ALMOX_CHECKLIST_CATEGORIES,
   CHECKLIST_PROFILES
 } from "../ui/checklist-data.js?v=20261231-1";
-import { checklistTemplate } from "../ui/checklist.js?v=20261211-1";
-import { copyText, observeViewportContent, updateViewportHeight } from "./shell-events.js?v=20261231-2";
+import { checklistTemplate } from "../ui/checklist.js?v=20261231-1";
+import { copyText, observeViewportContent, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-3";
 
 export function bindChecklistEvents(app, kind) {
     const root = app.shadowRoot.querySelector(`[data-checklist-kind="${kind}"]`);
@@ -251,28 +251,24 @@ export function getChecklistValidationIssue(app, kind, { allCategories = false }
     return null;
   }
 
-  // Mostra o erro, destaca o campo e rola até o item sem marcação.
-
-  // Mostra o erro, destaca o campo e rola até o item sem marcação.
+// Mostra o erro: status, balao no item e rolagem ate ele.
 export function showChecklistValidationIssue(app, kind, issue) {
     const root = app.shadowRoot.querySelector(`.panel--checklist[data-checklist-kind="${kind}"]`);
     if (!root) return;
     const target = root.querySelector(issue.selector);
     if (!target) return;
     setChecklistStatus(app, kind, issue.message, "error");
-    window.alert(issue.message);
     target.setAttribute("aria-invalid", "true");
     setValidationNavigationVisible(app, true);
     const scrollTarget = target.closest(".inventory-card") || target;
     scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
     target.focus({ preventScroll: true });
+    // Mesmo balao do relatorio APH, colado no item sem marcacao.
+    showErrorBubble(app, scrollTarget, issue.message);
   }
 
-  // Exibe ou oculta o atalho para descer ao rodapé depois de uma falha
-  // de validação (o botão ↓ no canto inferior esquerdo).
-
-  // Exibe ou oculta o atalho para descer ao rodapé depois de uma falha
-  // de validação (o botão ↓ no canto inferior esquerdo).
+// Exibe ou oculta o atalho para descer ao rodape depois de uma falha
+// de validacao (o botao de descer no canto inferior esquerdo).
 export function setValidationNavigationVisible(app, visible) {
     const shell = app.shadowRoot.querySelector("[data-shell]");
     if (!shell) return;
