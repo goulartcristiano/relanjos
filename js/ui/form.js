@@ -137,6 +137,14 @@ export function formTemplate(state) {
         <div class="fields" data-history-fields hidden>
           ${inputField(state, "Qual histórico", "history")}
         </div>
+        <p class="choice-label">Alergias?</p>
+        <div class="choice-group">
+          ${radioField(state, "hasAllergies", "Não", "Não")}
+          ${radioField(state, "hasAllergies", "Sim", "Sim")}
+        </div>
+        <div class="fields" data-allergies-fields hidden>
+          ${inputField(state, "Alergia a quê", "allergies")}
+        </div>
       </section>
 
       <section class="section">

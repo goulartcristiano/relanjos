@@ -24,6 +24,7 @@ export function buildLocalReport(data) {
   lines.push(
     "",
     `*Nome*: ${data.victimName}`,
+    `*Sexo*: ${data.sex}`,
     `*Idade*: ${formatAge(data.age)}`,
     `*DN*: ${formatDate(data.birthDate)}`,
     `*Função*: ${data.role}`,
@@ -106,6 +107,12 @@ function buildLocalDescription(data) {
   }
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
     sentences.push(`Equipamento envolvido: ${data.equipment.trim()}`);
+  }
+
+  if (data.hasAllergies === "Sim" && !isNegativeAnswer(data.allergies)) {
+    sentences.push(`Informa ter alergia a ${data.allergies.trim()}`);
+  } else {
+    sentences.push("Nega alergia");
   }
 
   sentences.push(`Após o APH, ${buildLocalOutcome(data)}`);

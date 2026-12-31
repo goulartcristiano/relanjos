@@ -1,4 +1,4 @@
-import { formTemplate } from "./form.js?v=20261231-2";
+import { formTemplate } from "./form.js?v=20261231-3";
 import { headerTemplate } from "./header.js?v=20261213-2";
 import { outputTemplate } from "./output.js?v=20261231-1";
 import { checklistTemplate } from "./checklist.js?v=20261211-1";

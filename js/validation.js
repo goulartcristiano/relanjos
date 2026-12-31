@@ -34,6 +34,9 @@ export function validateReportData(data) {
   if (data.hasHistory === "Sim" && !data.history.trim()) {
     errors.push({ field: "history", message: "Informe o histórico ou selecione Não." });
   }
+  if (data.hasAllergies === "Sim" && !data.allergies.trim()) {
+    errors.push({ field: "allergies", message: "Informe a alergia ou selecione Não." });
+  }
   if (data.manualDescription === "Sim" && !stripConformeRelatoPrefix(data.simpleDescription).trim()) {
     errors.push({ field: "simpleDescription", message: "Preencha a descrição manual ou selecione Não." });
   }

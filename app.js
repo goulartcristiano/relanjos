@@ -1,7 +1,7 @@
-import { buildLocalReport } from "./js/local-report.js?v=20261231-2";
+import { buildLocalReport } from "./js/local-report.js?v=20261231-3";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
-import { validateReportData } from "./js/validation.js?v=20261231-2";
+import { validateReportData } from "./js/validation.js?v=20261231-3";
 import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
@@ -98,13 +98,15 @@ class AphReportGenerator extends HTMLElement {
       continuousMeds: "",
       hasHistory: "Não",
       history: "",
+      hasAllergies: "Não",
+      allergies: "",
       bp: "",
       hr: "",
       rr: "",
       spo2: "",
       hgt: "",
       glasgow: "",
-      actions: [],
+      actions: ["Aferição dos sinais vitais", "Orientações à vítima"],
       otherActions: "",
       destination: "hospital",
       hospital: "",
@@ -2414,6 +2416,7 @@ button:disabled {
     this.toggle("[data-clinical-notes-fields]", data.hasClinicalNotes === "Sim");
     this.toggle("[data-continuous-meds-fields]", data.hasContinuousMeds === "Sim");
     this.toggle("[data-history-fields]", data.hasHistory === "Sim");
+    this.toggle("[data-allergies-fields]", data.hasAllergies === "Sim");
     this.toggle("[data-other-victim-situation]", data.victimSituation === "Outros");
     this.toggle("[data-other-actions]", data.actions.includes("Outro"));
     this.toggle("[data-hospital-fields]", data.destination === "hospital");

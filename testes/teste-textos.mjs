@@ -10,7 +10,7 @@ const base = {
   victimCompany: "Empresa X", manualDescription: "Não", simpleDescription: "",
   victimSituation: "Deambulando", otherVictimSituation: "", generalState: "LOC",
   chiefComplaint: "", hasInjuries: "Não", injuries: "", hasClinicalNotes: "Não", clinicalNotes: "", continuousMeds: "",
-  hasContinuousMeds: "Não", hasHistory: "Não", history: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
+  hasContinuousMeds: "Não", hasHistory: "Não", history: "", hasAllergies: "Não", allergies: "", bp: "120x80", hr: "80", rr: "16", spo2: "98", hgt: "110",
   glasgow: "15", actions: ["Aferição dos sinais vitais"], otherActions: "",
   destination: "released", hospital: "", receiverName: "", receiverRole: "Médico",
   receiverRegistry: "", hospitalDepartureTime: "", hospitalArrivalTime: "",
@@ -55,6 +55,10 @@ const casos = [
   ["7b. Medicamentos/historico com NAO escrito (rascunho antigo)", {
     chiefComplaint: "dor no peito", continuousMeds: "NÃO", history: "nao tem"
   }],
+  ["7c. Alergia Sim (dipirona) + sexo feminino", {
+    sex: "Feminino", chiefComplaint: "dor de cabeça",
+    hasAllergies: "Sim", allergies: "dipirona"
+  }],
   ["8. Lesoes com maiuscula e observacao sem ponto", {
     hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",
     clinicalNotes: "Sangramento controlado com compressão"
@@ -64,5 +68,6 @@ const casos = [
 for (const [nome, extra] of casos) {
   const texto = buildLocalReport({ ...base, ...extra });
   const descricao = texto.split("*Descrição:*")[1].split("*Sinais Vitais:*")[0].trim();
-  console.log(`\n=== ${nome}\n${descricao}`);
+  const cabecalho = nome.startsWith("7c") ? texto.split("*Descrição:*")[0].trim() + "\n" : "";
+  console.log(`\n=== ${nome}\n${cabecalho}${descricao}`);
 }
