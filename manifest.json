@@ -1,7 +1,7 @@
 {
-  "name": "Gerador de Relatórios APH",
-  "short_name": "Relatórios APH",
-  "description": "Relatórios de atendimento pré-hospitalar, funciona offline.",
+  "name": "Checklist ANJOS",
+  "short_name": "Checklist ANJOS",
+  "description": "Checklist e relatórios APH da Anjos da Vida, funciona offline.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
@@ -10,6 +10,11 @@
   "background_color": "#243770",
   "theme_color": "#243770",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
