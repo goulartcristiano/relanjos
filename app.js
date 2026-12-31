@@ -1779,11 +1779,7 @@ button:disabled {
       // recalcula sempre (idade digitada antes nao segura o valor).
       // Sem DN valida, a idade digitada na mao fica como esta.
       if (event.target.name === "birthDate") {
-        const ageField = form.querySelector('input[name="age"]');
-        const idade = calculateAgeFromBirthDate(event.target.value);
-        if (ageField && idade !== null) {
-          ageField.value = String(idade);
-        }
+        this.syncAgeFromBirthDate(form);
       }
       this.saveState();
       this.updateConditionalFields();
@@ -1799,6 +1795,9 @@ button:disabled {
         const shell = target.closest(".date-shell");
         const picker = shell?.querySelector("[data-date-picker]");
         if (picker) picker.value = toDateInputValue(target.value);
+        // Idade acompanha a DN enquanto digita (change so dispara ao
+        // sair do campo; se gerar antes, ia a idade velha).
+        if (target.name === "birthDate") this.syncAgeFromBirthDate(form);
       }
     });
 
@@ -1808,6 +1807,7 @@ button:disabled {
         const visible = shell?.querySelector("[data-date-visible]");
         if (!visible) return;
         visible.value = toBrazilDateDisplay(event.currentTarget.value);
+        if (visible.name === "birthDate") this.syncAgeFromBirthDate(form);
       });
     });
 
@@ -2519,7 +2519,19 @@ button:disabled {
     return data;
   }
 
+  // A DN manda na idade: recalcula a partir do campo de nascimento.
+  // Sem DN valida, nao mexe (idade manual fica).
+  syncAgeFromBirthDate(form) {
+    const birthField = form.querySelector('input[name="birthDate"]');
+    const ageField = form.querySelector('input[name="age"]');
+    if (!birthField || !ageField) return;
+    const idade = calculateAgeFromBirthDate(birthField.value);
+    if (idade !== null) ageField.value = String(idade);
+  }
+
   async generateReport() {
+    const form = this.shadowRoot.querySelector("form");
+    if (form) this.syncAgeFromBirthDate(form);
     this.saveState();
     const data = this.collectFormData();
     const errors = validateReportData(data);
