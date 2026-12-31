@@ -107,3 +107,25 @@ const asterisco = desc({...base, chiefComplaint:"dor *forte*"});
 console.log("INFO asterisco na queixa ->", asterisco.match(/apresentando[^.]*/)?.[0]);
 
 console.log(falhas ? `\n${falhas} ERRO(S)` : "\nTUDO OK");
+
+// 14. Datas futuras e linha do tempo J completa
+import { validateDates } from "../js/validation.js";
+const hoje = new Date(2026, 11, 31);
+confere("data futura acusa", validateDates({...base, date:"01/01/2027"}, hoje).some(e=>e.field==="date"));
+confere("data de hoje ok", validateDates({...base, date:"31/12/2026"}, hoje).length===0);
+confere("DN futura acusa", validateDates({...base, birthDate:"01/01/2027"}, hoje).some(e=>e.field==="birthDate"));
+confere("data invalida acusa", validateDates({...base, date:"31/02/2026"}, hoje).some(e=>e.field==="date"));
+const jCompleto = {...base, startMode:"scene", location:"Cais", dispatchTime:"08:00",
+  arrivalSceneTime:"08:10", destination:"hospital", hospital:"H", receiverName:"M",
+  receiverRegistry:"1", hospitalDepartureTime:"08:30", hospitalArrivalTime:"08:50",
+  finishTime:"09:10", baseArrivalTime:"09:30"};
+confere("J completo em ordem ok", validateReportData(jCompleto).length===0, JSON.stringify(validateReportData(jCompleto)));
+confere("chegada local antes do acionamento acusa",
+  validateReportData({...jCompleto, arrivalSceneTime:"07:50"}).some(e=>e.field==="arrivalSceneTime"));
+confere("chegada hospital antes do deslocamento acusa",
+  validateReportData({...jCompleto, hospitalArrivalTime:"08:20"}).some(e=>e.field==="hospitalArrivalTime"));
+confere("base antes do termino acusa",
+  validateReportData({...jCompleto, baseArrivalTime:"09:00"}).some(e=>e.field==="baseArrivalTime"));
+const recusa = {...base, destination:"refusal", dispatchTime:"08:00", finishTime:"08:30", baseArrivalTime:"08:45"};
+confere("recusa sem J de hospital ok", validateReportData(recusa).length===0, JSON.stringify(validateReportData(recusa)));
+console.log(falhas ? `\n${falhas} ERRO(S) NO TOTAL` : "\nAUDITORIA COMPLETA OK");

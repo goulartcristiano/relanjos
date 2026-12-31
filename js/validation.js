@@ -55,7 +55,42 @@ export function validateReportData(data) {
     errors.push({ field: "otherDestination", message: "Informe o destino após o APH." });
   }
 
-  return [...errors, ...validateTimeline(data)];
+  return [...errors, ...validateDates(data), ...validateTimeline(data)];
+}
+
+// Data da ocorrencia e DN: validas e nunca futuras.
+export function validateDates(data, hoje = new Date()) {
+  const errors = [];
+  const ocorrencia = parseDateValue(data.date);
+  if (data.date?.trim() && !ocorrencia) {
+    errors.push({ field: "date", message: "Data da ocorrência inválida." });
+  } else if (ocorrencia && ocorrencia > startOfDay(hoje)) {
+    errors.push({ field: "date", message: "Data da ocorrência não pode ser futura." });
+  }
+  const nascimento = parseDateValue(data.birthDate);
+  if (data.birthDate?.trim() && !nascimento) {
+    errors.push({ field: "birthDate", message: "Data de nascimento inválida." });
+  } else if (nascimento && nascimento > startOfDay(hoje)) {
+    errors.push({ field: "birthDate", message: "Data de nascimento não pode ser futura." });
+  }
+  return errors;
+}
+
+function parseDateValue(value) {
+  const text = String(value || "").trim();
+  let year, month, day;
+  const br = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (br) { day = +br[1]; month = +br[2]; year = +br[3]; }
+  else if (iso) { year = +iso[1]; month = +iso[2]; day = +iso[3]; }
+  else return null;
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date;
+}
+
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 export function validateTimeline(data) {

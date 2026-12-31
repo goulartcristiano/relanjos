@@ -1,7 +1,7 @@
 import { buildLocalReport } from "./js/local-report.js?v=20261231-8";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
-import { validateReportData } from "./js/validation.js?v=20261231-3";
+import { validateReportData } from "./js/validation.js?v=20261231-4";
 import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
 import { applyBrazilDateMask, toBrazilDateDisplay, toDateInputValue } from "./js/ui/date.js?v=20260701-1";
 import {
@@ -360,7 +360,7 @@ h1 {
 }
 
 .top-actions .view-button.active {
-  color: var(--white);
+  color: var(--on-brand, var(--white));
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
   box-shadow: 0 6px 16px rgba(13, 94, 156, 0.32);
 }
@@ -390,7 +390,7 @@ h1 {
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
-  color: var(--white);
+  color: var(--on-brand, var(--white));
   font-size: 1.25rem;
   font-weight: 900;
   box-shadow: var(--shadow-lg);
@@ -432,7 +432,7 @@ h1 {
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
-  color: var(--white);
+  color: var(--on-brand, var(--white));
   font-size: 1.25rem;
   font-weight: 900;
   box-shadow: var(--shadow-lg);
@@ -768,13 +768,6 @@ textarea:focus {
 
 /* ---------- Botões ---------- */
 
-/* No escuro o gradiente fica claro, entao o primario usa texto escuro.
-   A regra mora no seletor base (especificidade baixa) para secondary,
-   ghost e abas nao selecionadas manterem a cor propria. */
-:host([data-theme="dark"]) button {
-  color: #06121f;
-}
-
 button {
   border: 0;
   border-radius: 12px;
@@ -782,7 +775,9 @@ button {
   padding: 11px 18px;
   font-weight: 750;
   font-size: 0.96rem;
-  color: var(--white);
+  /* --on-brand: texto sobre o gradiente da marca. Branco no claro,
+     escuro no tema escuro (onde o gradiente clareia). */
+  color: var(--on-brand, var(--white));
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
   box-shadow: 0 6px 16px rgba(13, 94, 156, 0.22);
   cursor: pointer;
@@ -1024,7 +1019,7 @@ button:disabled {
 
 .checklist-tab.active {
   background: linear-gradient(135deg, var(--brand), var(--brand-2));
-  color: var(--white);
+  color: var(--on-brand, var(--white));
   box-shadow: 0 6px 16px rgba(13, 94, 156, 0.28);
 }
 
@@ -1655,15 +1650,11 @@ button:disabled {
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5);
   --ring: 0 0 0 4px rgba(109, 184, 236, 0.25);
+  --on-brand: #06121f;
 }
 
 :host([data-theme="dark"]) .top-actions .view-button:hover {
   background: rgba(255, 255, 255, 0.08);
-}
-
-:host([data-theme="dark"]) .top-actions .view-button.active,
-:host([data-theme="dark"]) .checklist-tab.active {
-  color: #06121f;
 }
 
 :host([data-theme="dark"]) input,
