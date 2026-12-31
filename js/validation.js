@@ -1,3 +1,12 @@
+// Regras de preenchimento do Relatorio APH. Cada erro devolve
+// { field, message }: a tela destaca o campo e mostra o balao com a
+// mensagem (js/app/report-events.js).
+//
+// O que e conferido: campos obrigatorios, radios Sim sem descricao,
+// datas validas e nao futuras, e a linha do tempo J em ordem
+// (acionamento -> chegada -> deslocamento -> hospital -> termino ->
+// base), aceitando virada de meia-noite. Recusa/liberada nao exige
+// os J de hospital.
 import { stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-7";
 
 const REQUIRED_FIELDS = [

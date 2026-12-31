@@ -1,3 +1,6 @@
+// Formatacoes e leituras pequenas do relatorio: datas, horarios da
+// linha do tempo J, tipo de ocorrencia, rotulo CRM/COREN e o prefixo
+// "Conforme relato," da descricao manual.
 export function formatDate(value) {
   if (!value) return "";
   const text = String(value).trim();

@@ -1,3 +1,13 @@
+// Monta o TEXTO do Relatorio APH (o que vai para o grupo no WhatsApp).
+//
+// Recebe os dados do formulario (js/report-state.js) e devolve o texto
+// pronto, com negrito do WhatsApp (*Campo:*). Regras que moram aqui:
+// - radios Sim/Nao mandam: "Nao" = a frase nem entra no texto;
+// - campos da equipe passam pelo dicionario de termos tecnicos
+//   (js/termos-tecnicos.js), o relato da vitima NAO;
+// - alergia sempre entra ("Nega alergia" ou "Informa ter alergia a X");
+// - J sem horario sai "****" (padrao da equipe para em branco).
+// Mudou alguma frase? Rode: node testes/teste-textos.mjs
 import {
   formatDate,
   formatTimelineTime,

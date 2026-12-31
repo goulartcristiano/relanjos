@@ -1,3 +1,10 @@
+// Rascunhos no aparelho (localStorage) e o reset por turno.
+//
+// Cada tela salva o que esta preenchido, para nao perder nada se o
+// app fechar no meio do atendimento. Na virada de turno (06:30 e
+// 18:30, horario de Sao Paulo) tudo e limpo: o turno novo comeca do
+// zero. As chaves tem "-v1" no nome: se um dia o formato do rascunho
+// mudar de um jeito incompativel, troca-se a versao da chave.
 import { buildChecklistSignature, normalizeChecklistState } from "./ui/checklist-data.js?v=20260701-12";
 
 const SHIFT_RESET_KEY = "aph-checklist-last-shift-reset-v1";

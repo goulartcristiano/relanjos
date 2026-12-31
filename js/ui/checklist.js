@@ -1,3 +1,7 @@
+// Template HTML de um checklist (abas de categoria, itens com V/X,
+// observacoes e aba Relatorio). Serve para VTR e Almoxarifado: quem
+// muda e o perfil (js/ui/checklist-data.js). Eventos em
+// js/app/checklist-events.js.
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20260701-1";
 

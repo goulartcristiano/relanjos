@@ -1,3 +1,7 @@
+// Template HTML do formulario do Relatorio APH (as 10 secoes).
+// Os nomes dos campos (name="...") sao as chaves do estado em
+// js/report-state.js: renomear aqui exige renomear la, no gerador de
+// texto e na validacao. Os eventos ficam em js/app/report-events.js.
 import { getRegistryLabel } from "../report-utils.js?v=20260701-14";
 import {
   checkboxField,

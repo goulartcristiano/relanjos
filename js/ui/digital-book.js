@@ -1,3 +1,6 @@
+// Template e texto da aba "Livro Digital" (registro do turno).
+// Os campos e listas ficam em digital-book-data.js; os eventos
+// (cliques, salvar, gerar) em js/app/digital-book-events.js.
 import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "./digital-book-data.js?v=20261108-3";
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 import {

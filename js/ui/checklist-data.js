@@ -1,3 +1,10 @@
+// Dados dos checklists VTR e Almoxarifado: categorias, itens,
+// quantidades esperadas e como montar os textos de resumo/faltantes.
+//
+// Para adicionar ou tirar um item, mexa so nas listas deste arquivo.
+// ATENCAO: mudar item/categoria muda a "assinatura" da estrutura e o
+// rascunho salvo no aparelho e descartado (de proposito, para nao
+// misturar checklist velho com novo). Ver js/storage.js.
 function item(label, expected, expectedText = String(expected), options = {}) {
   return {
     id: slugify(label),

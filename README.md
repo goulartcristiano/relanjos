@@ -188,3 +188,36 @@ Não há dependências externas de runtime.
 ## Licença
 
 Uso interno / projeto operacional.
+
+## Estrutura do código (para quem for mexer)
+
+Sem build e sem framework: o navegador carrega os módulos ES direto.
+Um único web component (`<aph-report-generator>`, em `app.js`) guarda o
+estado das 4 telas e desenha tudo dentro de um shadow DOM.
+
+| Arquivo | O que é |
+|---|---|
+| `app.js` | Componente principal: estado, render, reset por turno |
+| `js/app/report-events.js` | Eventos/lógica da aba Relatório APH |
+| `js/app/checklist-events.js` | Eventos/lógica dos checklists VTR e Almoxarifado |
+| `js/app/digital-book-events.js` | Eventos/lógica do Livro Digital |
+| `js/app/shell-events.js` | Abas, tema claro/escuro, botões flutuantes |
+| `js/report-state.js` | Estado inicial (padrões) do formulário do relatório |
+| `js/local-report.js` | Monta o texto do relatório para o WhatsApp |
+| `js/termos-tecnicos.js` | Dicionário comum → técnico (dor → algia) |
+| `js/validation.js` | Regras de preenchimento, datas e linha do tempo J |
+| `js/storage.js` | Rascunhos no aparelho + limpeza na virada de turno |
+| `js/ui/` | Templates HTML de cada tela e o CSS (`styles.js`) |
+| `testes/` | Cenários automáticos: `node testes/auditoria.mjs` |
+
+Convenções:
+
+- As funções de `js/app/*` recebem o componente como primeiro
+  argumento (`app`) — não são métodos de classe.
+- Os imports têm `?v=AAAAMMDD-N`: ao mudar um arquivo, suba a versão
+  dele em quem importa e o `CACHE_NAME` do `sw.js`, senão o PWA
+  instalado continua com a versão antiga em cache.
+- Nome de campo do relatório é chave em 4 lugares: `report-state.js`,
+  `ui/form.js`, `local-report.js` e `validation.js`.
+- Cor nova só nas variáveis de tema em `js/ui/styles.js` (`:host` e
+  `:host([data-theme="dark"])`), nunca fixa no meio do CSS.

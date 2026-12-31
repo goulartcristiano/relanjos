@@ -1,3 +1,6 @@
+// Pecinhas de formulario reutilizaveis (campo de texto, data com
+// mascara dd/mm/aaaa + calendario, select, radio, checkbox).
+// Todas recebem (state, rotulo, nome do campo) e devolvem HTML.
 import { escapeAttr, escapeHtml } from "./html.js?v=20260629-7";
 import { toBrazilDateDisplay, toDateInputValue } from "./date.js?v=20261231-1";
 
