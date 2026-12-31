@@ -2,8 +2,8 @@
 // flutuantes de subir/descer, altura do painel e copia de texto.
 // As telas em si ficam em report-events.js, checklist-events.js e
 // digital-book-events.js.
-import { bindReportEvents, updateConditionalFields } from "./report-events.js?v=20261231-1";
-import { bindChecklistEvents } from "./checklist-events.js?v=20261231-1";
+import { bindReportEvents, updateConditionalFields } from "./report-events.js?v=20261231-2";
+import { bindChecklistEvents, getChecklistContext } from "./checklist-events.js?v=20261231-2";
 import { bindDigitalBookEvents } from "./digital-book-events.js?v=20261231-1";
 
 export function bindAllEvents(app) {
@@ -138,3 +138,12 @@ export async function copyText(app, text, successMessage, errorMessage, statusSe
       setStatus(app, "Falha ao copiar texto.", "error", statusSelector);
     }
   }
+
+// Mensagem de retorno embaixo dos botoes (ok = verde, warn = laranja,
+// error = vermelho). O seletor muda conforme a tela.
+export function setStatus(app, message, type = "", selector = "[data-status]") {
+  const status = app.shadowRoot.querySelector(selector);
+  if (!status) return;
+  status.textContent = message;
+  status.className = `status ${type}`.trim();
+}

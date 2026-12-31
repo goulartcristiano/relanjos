@@ -15,7 +15,7 @@ import {
   toBrazilDateDisplay,
   toDateInputValue
 } from "../ui/date.js?v=20261231-1";
-import { bindAllEvents, copyText, observeViewportContent, updateViewportHeight } from "./shell-events.js?v=20261231-1";
+import { bindAllEvents, copyText, observeViewportContent, setStatus, updateViewportHeight } from "./shell-events.js?v=20261231-2";
 
 export function bindReportEvents(app) {
     const form = app.shadowRoot.querySelector("form");
@@ -183,11 +183,8 @@ export function collectFormData(app) {
     return data;
   }
 
-  // A DN manda na idade: recalcula a partir do campo de nascimento.
-  // Sem DN valida, nao mexe (idade manual fica).
-
-  // A DN manda na idade: recalcula a partir do campo de nascimento.
-  // Sem DN valida, nao mexe (idade manual fica).
+// A DN manda na idade: recalcula a partir do campo de nascimento.
+// Sem DN valida, nao mexe (idade manual fica).
 export function syncAgeFromBirthDate(app, form) {
     const birthField = form.querySelector('input[name="birthDate"]');
     const ageField = form.querySelector('input[name="age"]');
@@ -312,12 +309,6 @@ export async function copyReport(app) {
     copyText(app, getReportText(app), "Relatório copiado.", "Nenhum relatório para copiar.");
   }
 
-export function setStatus(app, message, type = "", selector = "[data-status]") {
-    const status = app.shadowRoot.querySelector(selector);
-    if (!status) return;
-    status.textContent = message;
-    status.className = `status ${type}`.trim();
-  }
 
 
 
@@ -326,4 +317,10 @@ export function saveReportState(app) {
   const data = collectFormData(app);
   app.reportState = { ...app.reportState, ...data };
   app.storage.saveForm(app.reportState);
+}
+
+// Texto atual da caixa "Relatorio gerado" (pode ter sido editado a mao).
+export function getReportText(app) {
+  const output = app.shadowRoot.querySelector("[data-output]");
+  return output?.value ?? output?.textContent ?? "";
 }

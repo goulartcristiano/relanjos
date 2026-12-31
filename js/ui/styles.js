@@ -16,6 +16,9 @@ export const APP_STYLES = `
     radial-gradient(900px 420px at -10% 0%, rgba(13, 94, 156, 0.08), transparent 55%),
     linear-gradient(180deg, #f4f8fc 0%, #edf3f9 100%);
   color-scheme: light;
+  /* Cor de texto padrao: sem isto, elemento sem "color" proprio herda
+     o preto do navegador e some no tema escuro. */
+  color: var(--ink);
   --ink: #0a2540;
   --ink-2: #12395e;
   --muted: #5b7288;
@@ -534,6 +537,7 @@ textarea:focus {
 .choice-label {
   margin: 14px 0 6px;
   font-weight: 600;
+  color: var(--ink);
 }
 
 .choice-group {
