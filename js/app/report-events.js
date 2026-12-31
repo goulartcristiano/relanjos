@@ -15,7 +15,7 @@ import {
   toBrazilDateDisplay,
   toDateInputValue
 } from "../ui/date.js?v=20261231-1";
-import { bindAllEvents, copyText, observeViewportContent, setStatus, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-3";
+import { bindAllEvents, copyText, observeViewportContent, setStatus, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-4";
 
 export function bindReportEvents(app) {
     const form = app.shadowRoot.querySelector("form");

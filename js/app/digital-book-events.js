@@ -7,7 +7,7 @@ import {
   normalizeDigitalBookState
 } from "../ui/digital-book.js?v=20261108-4";
 import { DIGITAL_BOOK_DATA, DIGITAL_BOOK_FIELD_NAMES } from "../ui/digital-book-data.js?v=20261108-3";
-import { copyText, observeViewportContent, updateViewportHeight } from "./shell-events.js?v=20261231-3";
+import { copyText, observeViewportContent, updateViewportHeight } from "./shell-events.js?v=20261231-4";
 
 export function bindDigitalBookEvents(app) {
     const form = app.shadowRoot.querySelector("[data-digital-book-form]");

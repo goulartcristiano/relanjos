@@ -44,7 +44,7 @@ import {
   bindAllEvents,
   observeViewportContent,
   updateViewportHeight
-} from "./js/app/shell-events.js?v=20261231-3";
+} from "./js/app/shell-events.js?v=20261231-4";
 import { updateConditionalFields } from "./js/app/report-events.js?v=20261231-3";
 
 class AphReportGenerator extends HTMLElement {

@@ -165,7 +165,10 @@ export function showErrorBubble(app, field, message) {
     bubble.style.maxWidth = `${Math.min(rect.width, window.innerWidth - 16)}px`;
   };
   place();
-  // Reposiciona enquanto a rolagem suave acontece e ao rolar depois.
+  // Reposiciona no proximo quadro e enquanto a rolagem suave acontece:
+  // se a tela acabou de trocar de categoria, o item ainda estava fora
+  // de vista na primeira medicao e o balao nascia fora da tela.
+  requestAnimationFrame(place);
   app.errorBubblePlace = place;
   window.addEventListener("scroll", place, { passive: true });
   window.addEventListener("resize", place);

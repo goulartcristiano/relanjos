@@ -12,7 +12,7 @@ import {
   CHECKLIST_PROFILES
 } from "../ui/checklist-data.js?v=20261231-1";
 import { checklistTemplate } from "../ui/checklist.js?v=20261231-2";
-import { copyText, observeViewportContent, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-3";
+import { copyText, observeViewportContent, showErrorBubble, updateViewportHeight } from "./shell-events.js?v=20261231-4";
 
 export function bindChecklistEvents(app, kind) {
     const root = app.shadowRoot.querySelector(`[data-checklist-kind="${kind}"]`);
