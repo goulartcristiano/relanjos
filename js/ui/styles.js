@@ -1027,12 +1027,17 @@ button:disabled {
   font-weight: 900;
 }
 
+.inventory-radio .vx-icon {
+  width: 34px;
+  height: 34px;
+}
+
 .inventory-radio--has input:checked + span,
 .inventory-radio--has span.is-active {
-  color: #18f000;
+  color: #15803d;
   opacity: 1;
-  border-color: #18f000;
-  background: #f2fdee;
+  border-color: #15803d;
+  background: #e7f6ec;
 }
 
 .inventory-radio--missing input:checked + span,
@@ -1543,6 +1548,8 @@ button:disabled {
 
 :host([data-theme="dark"]) .inventory-radio--has input:checked + span,
 :host([data-theme="dark"]) .inventory-radio--has span.is-active {
+  color: #22c55e;
+  border-color: #22c55e;
   background: #0f2a1a;
 }
 

@@ -132,8 +132,8 @@ function renderItemCard(entry, profile = {}) {
   const extraObservationHidden = !extraObservation;
   // V e X sempre visiveis (cinza quando nao marcado, colorido quando
   // marcado): sem isso a pessoa nao sabe qual botao e qual.
-  const hasSymbol = "V";
-  const missingSymbol = "X";
+  const hasSymbol = `<svg class="vx-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 13.5 L9 19 L20.5 4.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const missingSymbol = `<svg class="vx-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4.5 Q12 12 19 19.5 M19 4.5 Q12 12 5 19.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>`;
   const titleText = entry.unitLabel === "bar"
     ? `${entry.label} - ${entry.expectedText}`
     : `${entry.expectedText} ${entry.label}`;

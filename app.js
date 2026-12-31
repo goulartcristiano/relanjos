@@ -29,7 +29,7 @@
 import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { createInitialReportState } from "./js/report-state.js?v=20261231-1";
 import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
-import { APP_STYLES } from "./js/ui/styles.js?v=20261231-3";
+import { APP_STYLES } from "./js/ui/styles.js?v=20261231-4";
 import {
   createInitialChecklistState,
   syncChecklistFromForm,
