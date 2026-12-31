@@ -71,6 +71,11 @@ const casos = [
     chiefComplaint: "cefaleia e dispneia", hasClinicalNotes: "Sim",
     clinicalNotes: "Paciente dormindo, sem dor"
   }],
+  ["7f. TCE com otorragia/epistaxe digitados por extenso", {
+    occurrenceType: "Trauma", chiefComplaint: "dor de cabeça",
+    hasInjuries: "Sim", injuries: "sangramento no ouvido direito e sangue no nariz",
+    hasClinicalNotes: "Sim", clinicalNotes: "Suspeita de TCE, sangramento controlado"
+  }],
   ["8. Lesoes com maiuscula e observacao sem ponto", {
     hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",
     clinicalNotes: "Sangramento controlado com compressão"

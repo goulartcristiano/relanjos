@@ -108,7 +108,23 @@ const TERMOS = [
   ["açúcar alto", "hiperglicemia"],
   ["acucar alto", "hiperglicemia"],
   ["açúcar baixo", "hipoglicemia"],
-  ["acucar baixo", "hipoglicemia"]
+  ["acucar baixo", "hipoglicemia"],
+  // hemorragias especificas (sangramento generico continua sangramento)
+  ["sangramento no ouvido", "otorragia"],
+  ["sangue no ouvido", "otorragia"],
+  ["sangramento pelo ouvido", "otorragia"],
+  ["sangramento no nariz", "epistaxe"],
+  ["sangue no nariz", "epistaxe"],
+  ["sangramento pelo nariz", "epistaxe"],
+  ["sangramento na boca", "estomatorragia"],
+  ["sangue na boca", "estomatorragia"],
+  ["sangue na urina", "hematúria"],
+  ["sangramento na urina", "hematúria"],
+  ["vômito com sangue", "hematêmese"],
+  ["vomito com sangue", "hematêmese"],
+  ["tosse com sangue", "hemoptise"],
+  ["sangue nas fezes", "melena"],
+  ["sangramento vaginal", "metrorragia"]
 ];
 
 // Termos em que comum == tecnico ficam de fora da troca (so documentam

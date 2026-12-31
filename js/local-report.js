@@ -7,29 +7,29 @@ import {
   getVictimSituation,
   stripConformeRelatoPrefix
 } from "./report-utils.js?v=20260701-14";
-import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-1";
+import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-2";
 
 export function buildLocalReport(data) {
   const lines = [
-    `*Ocorrência*: ${getOccurrenceType(data)}`,
+    `*Ocorrência:* ${getOccurrenceType(data)}`,
     "",
-    `*Data*: ${formatDate(data.date)}`,
-    `*Horário*: ${formatHeaderTime(data.dispatchTime)}`,
-    `*Local*: ${getReportLocation(data)}`
+    `*Data:* ${formatDate(data.date)}`,
+    `*Horário:* ${formatHeaderTime(data.dispatchTime)}`,
+    `*Local:* ${getReportLocation(data)}`
   ];
 
   if (data.equipmentInvolved === "Sim" && data.equipment.trim()) {
-    lines.push(`*Equipamento envolvido*: ${data.equipment.trim()}`);
+    lines.push(`*Equipamento envolvido:* ${data.equipment.trim()}`);
   }
 
   lines.push(
     "",
-    `*Nome*: ${data.victimName}`,
-    `*Sexo*: ${data.sex}`,
-    `*Idade*: ${formatAge(data.age)}`,
-    `*DN*: ${formatDate(data.birthDate)}`,
-    `*Função*: ${data.role}`,
-    `*Empresa*: ${data.victimCompany}`,
+    `*Nome:* ${data.victimName}`,
+    `*Sexo:* ${data.sex}`,
+    `*Idade:* ${formatAge(data.age)}`,
+    `*DN:* ${formatDate(data.birthDate)}`,
+    `*Função:* ${data.role}`,
+    `*Empresa:* ${data.victimCompany}`,
     "",
     "*Descrição:*",
     buildLocalDescription(data),
