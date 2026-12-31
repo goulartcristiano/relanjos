@@ -110,6 +110,12 @@ const TERMOS = [
   ["açúcar baixo", "hipoglicemia"],
   ["acucar baixo", "hipoglicemia"],
   // hemorragias especificas (sangramento generico continua sangramento)
+  ["sangramento no ouvido direito", "otorragia direita"],
+  ["sangramento no ouvido esquerdo", "otorragia esquerda"],
+  ["sangue no ouvido direito", "otorragia direita"],
+  ["sangue no ouvido esquerdo", "otorragia esquerda"],
+  ["sangramento pelo ouvido direito", "otorragia direita"],
+  ["sangramento pelo ouvido esquerdo", "otorragia esquerda"],
   ["sangramento no ouvido", "otorragia"],
   ["sangue no ouvido", "otorragia"],
   ["sangramento pelo ouvido", "otorragia"],
