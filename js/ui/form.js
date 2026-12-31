@@ -71,8 +71,8 @@ export function formTemplate(state) {
         <div class="fields">
           ${inputField(state, "Nome", "victimName")}
           ${selectField(state, "Sexo", "sex", ["Masculino", "Feminino", "Não informado"])}
-          ${inputField(state, "Idade", "age")}
           ${dateField(state, "Data de nascimento", "birthDate")}
+          ${inputField(state, "Idade", "age")}
           ${inputField(state, "Função/profissão", "role")}
           ${inputField(state, "Empresa da vítima", "victimCompany")}
           ${selectField(state, "Equipamento envolvido", "equipmentInvolved", ["Não", "Sim"])}

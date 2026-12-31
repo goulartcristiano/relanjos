@@ -875,6 +875,32 @@ button:disabled {
   font-size: 0.9rem;
 }
 
+.error-bubble {
+  position: fixed;
+  z-index: 60;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.error-bubble::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 18px;
+  width: 12px;
+  height: 12px;
+  background: #b91c1c;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
 .status.warn {
   color: #b45309;
 }
@@ -1749,19 +1775,15 @@ button:disabled {
     });
 
     form.addEventListener("change", (event) => {
-      // Idade automatica: preencheu a DN, a idade calcula sozinha.
-      // So preenche se a idade estiver vazia ou tiver sido calculada
-      // antes (idade digitada na mao nao e sobrescrita).
+      // Idade automatica: a DN manda. Preencheu/trocou a DN, a idade
+      // recalcula sempre (idade digitada antes nao segura o valor).
+      // Sem DN valida, a idade digitada na mao fica como esta.
       if (event.target.name === "birthDate") {
         const ageField = form.querySelector('input[name="age"]');
         const idade = calculateAgeFromBirthDate(event.target.value);
-        if (ageField && idade !== null && (!ageField.value.trim() || ageField.dataset.autoAge === "1")) {
+        if (ageField && idade !== null) {
           ageField.value = String(idade);
-          ageField.dataset.autoAge = "1";
         }
-      }
-      if (event.target.name === "age") {
-        delete event.target.dataset.autoAge;
       }
       this.saveState();
       this.updateConditionalFields();
@@ -2552,7 +2574,47 @@ button:disabled {
     errors.forEach(({ field }) => {
       this.shadowRoot.querySelector(`[name="${field}"]`)?.setAttribute("aria-invalid", "true");
     });
-    this.shadowRoot.querySelector(`[name="${errors[0].field}"]`)?.focus();
+    // Balao flutuante junto ao primeiro campo errado: a pagina rola ate
+    // ele e a mensagem aparece colada no campo, onde o socorrista olha.
+    const firstField = this.shadowRoot.querySelector(`[name="${errors[0].field}"]`);
+    if (firstField) {
+      firstField.focus({ preventScroll: true });
+      firstField.scrollIntoView({ behavior: "smooth", block: "center" });
+      this.showErrorBubble(firstField, messages[0]);
+    }
+  }
+
+  showErrorBubble(field, message) {
+    this.hideErrorBubble();
+    const bubble = document.createElement("div");
+    bubble.className = "error-bubble";
+    bubble.textContent = message;
+    bubble.setAttribute("role", "alert");
+    this.shadowRoot.appendChild(bubble);
+    const place = () => {
+      const rect = field.getBoundingClientRect();
+      bubble.style.left = `${Math.max(8, rect.left)}px`;
+      bubble.style.top = `${rect.bottom + 8}px`;
+      bubble.style.maxWidth = `${Math.min(rect.width, window.innerWidth - 16)}px`;
+    };
+    place();
+    // Reposiciona enquanto a rolagem suave acontece e ao rolar depois.
+    this.errorBubblePlace = place;
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    this.errorBubbleTimer = window.setTimeout(() => this.hideErrorBubble(), 6000);
+    field.addEventListener("input", () => this.hideErrorBubble(), { once: true });
+    field.addEventListener("change", () => this.hideErrorBubble(), { once: true });
+  }
+
+  hideErrorBubble() {
+    if (this.errorBubbleTimer) window.clearTimeout(this.errorBubbleTimer);
+    if (this.errorBubblePlace) {
+      window.removeEventListener("scroll", this.errorBubblePlace);
+      window.removeEventListener("resize", this.errorBubblePlace);
+      this.errorBubblePlace = null;
+    }
+    this.shadowRoot.querySelector(".error-bubble")?.remove();
   }
 
   async copyText(text, successMessage, errorMessage, statusSelector = "[data-status]") {
