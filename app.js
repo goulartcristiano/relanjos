@@ -68,10 +68,16 @@ class AphReportGenerator extends HTMLElement {
   }
 
   getInitialReportState() {
+    const hoje = new Date();
+    const dataHoje = [
+      hoje.getFullYear(),
+      String(hoje.getMonth() + 1).padStart(2, "0"),
+      String(hoje.getDate()).padStart(2, "0")
+    ].join("-");
     return {
       occurrenceType: "Caso Clínico",
       otherOccurrenceType: "",
-      date: "",
+      date: dataHoje,
       dispatchTime: "",
       location: "",
       equipmentInvolved: "Não",
@@ -853,6 +859,10 @@ button:disabled {
   color: var(--muted);
   font-weight: 650;
   font-size: 0.9rem;
+}
+
+.status.warn {
+  color: #b45309;
 }
 
 .status.error {
@@ -1728,7 +1738,21 @@ button:disabled {
       this.updateConditionalFields();
     });
 
-    form.addEventListener("change", () => {
+    form.addEventListener("change", (event) => {
+      // Idade automatica: preencheu a DN, a idade calcula sozinha.
+      // So preenche se a idade estiver vazia ou tiver sido calculada
+      // antes (idade digitada na mao nao e sobrescrita).
+      if (event.target.name === "birthDate") {
+        const ageField = form.querySelector('input[name="age"]');
+        const idade = calculateAgeFromBirthDate(event.target.value);
+        if (ageField && idade !== null && (!ageField.value.trim() || ageField.dataset.autoAge === "1")) {
+          ageField.value = String(idade);
+          ageField.dataset.autoAge = "1";
+        }
+      }
+      if (event.target.name === "age") {
+        delete event.target.dataset.autoAge;
+      }
       this.saveState();
       this.updateConditionalFields();
     });
@@ -2476,7 +2500,14 @@ button:disabled {
     try {
       const report = buildLocalReport(data);
       this.saveGeneratedReport(report, data);
-      this.setStatus("Relatório gerado.", "ok");
+      const semSinaisVitais = ["bp", "hr", "rr", "spo2", "hgt", "glasgow"]
+        .every((field) => !data[field].trim());
+      this.setStatus(
+        semSinaisVitais
+          ? "Relatório gerado. Atenção: sinais vitais vazios."
+          : "Relatório gerado.",
+        semSinaisVitais ? "warn" : "ok"
+      );
     } catch (error) {
       this.setStatus(error.message, "error");
     } finally {
@@ -2546,6 +2577,28 @@ button:disabled {
     const output = this.shadowRoot.querySelector("[data-output]");
     return output?.value ?? output?.textContent ?? "";
   }
+}
+
+// Idade a partir da DN (aceita dd/mm/aaaa ou aaaa-mm-dd).
+// Retorna null se a data nao for valida ou for futura.
+function calculateAgeFromBirthDate(value) {
+  const text = String(value || "").trim();
+  let year, month, day;
+  const br = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (br) { day = +br[1]; month = +br[2]; year = +br[3]; }
+  else if (iso) { year = +iso[1]; month = +iso[2]; day = +iso[3]; }
+  else return null;
+  const nascimento = new Date(year, month - 1, day);
+  if (nascimento.getFullYear() !== year || nascimento.getMonth() !== month - 1 || nascimento.getDate() !== day) {
+    return null;
+  }
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - year;
+  const aniversarioPassou = hoje.getMonth() > month - 1
+    || (hoje.getMonth() === month - 1 && hoje.getDate() >= day);
+  if (!aniversarioPassou) idade -= 1;
+  return idade >= 0 && idade <= 130 ? idade : null;
 }
 
 customElements.define("aph-report-generator", AphReportGenerator);
