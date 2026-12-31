@@ -69,7 +69,7 @@ class AphReportGenerator extends HTMLElement {
 
   getInitialReportState() {
     return {
-      occurrenceType: "Trauma",
+      occurrenceType: "Caso Clínico",
       otherOccurrenceType: "",
       date: "",
       dispatchTime: "",
