@@ -1,4 +1,4 @@
-import { buildLocalReport } from "./js/local-report.js?v=20261231-7";
+import { buildLocalReport } from "./js/local-report.js?v=20261231-8";
 import { getRegistryLabel, ensureConformeRelatoPrefix } from "./js/report-utils.js?v=20260701-14";
 import { AphStorage } from "./js/storage.js?v=20261108-2";
 import { validateReportData } from "./js/validation.js?v=20261231-3";
@@ -2461,6 +2461,11 @@ button:disabled {
     const errors = validateReportData(data);
     this.clearValidationErrors();
     if (errors.length) {
+      // Limpa o relatório antigo: senão ele continua na caixa e pode ser
+      // copiado/enviado achando que é o resultado da nova tentativa.
+      this.reportState.report = "";
+      const output = this.shadowRoot.querySelector("[data-output]");
+      if (output) output.value = "";
       this.showValidationErrors(errors);
       return;
     }

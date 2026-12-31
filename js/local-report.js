@@ -95,7 +95,7 @@ function buildLocalDescription(data) {
   // texto antigo no campo. A trava de "não/nenhuma" cobre rascunhos
   // salvos de antes dos radios.
   if (data.hasInjuries !== "Não" && !isNegativeAnswer(data.injuries)) {
-    sentences.push(`Durante a avaliação foram observados ${tecnico(data.injuries.trim())}`);
+    sentences.push(`Durante a avaliação foi observado: ${tecnico(data.injuries.trim())}`);
   }
   if (data.hasClinicalNotes !== "Não" && !isNegativeAnswer(data.clinicalNotes)) {
     sentences.push(tecnico(data.clinicalNotes.trim()));
