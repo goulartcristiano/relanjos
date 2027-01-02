@@ -4,7 +4,8 @@
 // Os padroes sao os do porto de Imbituba, pedidos pela equipe:
 // - Tipo "Caso Clinico" (o mais comum), data de hoje, sexo "Nao
 //   informado" (se esquecer de trocar, sai visivel no relatorio);
-// - Estado geral "LOC" (clicar no campo apaga, sair vazio volta);
+// - Estado geral "LOC" (clicar no campo apaga, sair vazio volta;
+//   em "Apoio" pode ficar vazio, pois a vitima pode nao ter sido avaliada);
 // - Radios Sim/Nao em "Nao" (campo fechado, frase fora do relatorio);
 // - Condutas "Afericao dos sinais vitais" e "Orientacoes" marcadas.
 //
@@ -23,6 +24,7 @@ export function createInitialReportState() {
   return {
     occurrenceType: "Caso Clínico",
     otherOccurrenceType: "",
+    supportTo: "",
     date: dataHoje,
     dispatchTime: "",
     location: "",

@@ -5,7 +5,8 @@
 // - radios Sim/Nao mandam: "Nao" = a frase nem entra no texto;
 // - campos da equipe passam pelo dicionario de termos tecnicos
 //   (js/termos-tecnicos.js), o relato da vitima NAO;
-// - alergia sempre entra ("Nega alergia" ou "Informa ter alergia a X");
+// - alergia sempre entra ("Nega alergia" ou "Informa ter alergia a X"),
+//   exceto no apoio sem avaliacao, em que "Nao" nao vira afirmacao;
 // - J sem horario sai "****" (padrao da equipe para em branco).
 // Mudou alguma frase? Rode: node testes/teste-textos.mjs
 import {
@@ -13,10 +14,11 @@ import {
   formatTimelineTime,
   getOccurrenceType,
   getRegistryLabel,
+  isSupportOccurrence,
   getReportLocation,
   getVictimSituation,
   stripConformeRelatoPrefix
-} from "./report-utils.js?v=20260701-14";
+} from "./report-utils.js?v=20270102-1";
 import { aplicarTermosTecnicos as tecnico } from "./termos-tecnicos.js?v=20261231-4";
 
 export function buildLocalReport(data) {
@@ -32,25 +34,33 @@ export function buildLocalReport(data) {
     lines.push(`*Equipamento envolvido:* ${data.equipment.trim()}`);
   }
 
+  const victimLines = buildVictimHeaderLines(data);
+  if (victimLines.length) lines.push("", ...victimLines);
+
   lines.push(
     "",
-    `*Nome:* ${data.victimName}`,
-    `*Sexo:* ${data.sex}`,
-    `*Idade:* ${formatAge(data.age)}`,
-    `*DN:* ${formatDate(data.birthDate)}`,
-    `*Função:* ${data.role}`,
-    `*Empresa:* ${data.victimCompany}`,
-    "",
     "*Descrição:*",
-    buildLocalDescription(data),
-    "",
-    "*Sinais Vitais:*",
-    `PA: ${appendUnit(data.bp, "mmHg")}`,
-    `FC: ${appendUnit(data.hr, "bpm")}`,
-    `FR: ${appendUnit(data.rr, "rpm")}`,
-    `SpO₂: ${appendUnit(data.spo2, "%")}`,
-    `HGT: ${appendUnit(data.hgt, "mg/dL")}`,
-    `Glasgow: ${data.glasgow}`,
+    buildLocalDescription(data)
+  );
+
+  // Apoio sem avaliacao da vitima: sinais vitais todos em branco nao
+  // viram uma secao vazia no texto. Se algo foi aferido, a secao entra.
+  const hasVitalSigns = ["bp", "hr", "rr", "spo2", "hgt", "glasgow"]
+    .some((field) => data[field]?.trim());
+  if (!isSupportOccurrence(data) || hasVitalSigns) {
+    lines.push(
+      "",
+      "*Sinais Vitais:*",
+      `PA: ${appendUnit(data.bp, "mmHg")}`,
+      `FC: ${appendUnit(data.hr, "bpm")}`,
+      `FR: ${appendUnit(data.rr, "rpm")}`,
+      `SpO₂: ${appendUnit(data.spo2, "%")}`,
+      `HGT: ${appendUnit(data.hgt, "mg/dL")}`,
+      `Glasgow: ${data.glasgow}`
+    );
+  }
+
+  lines.push(
     "",
     "*Ação Imediata:*",
     ...buildLocalActions(data),
@@ -77,22 +87,58 @@ export function buildLocalReport(data) {
   return lines.join("\n");
 }
 
+function buildVictimHeaderLines(data) {
+  const lines = [
+    ["Nome", data.victimName?.trim()],
+    // "Nao informado" e o padrao do campo; em apoio sem dados da
+    // vitima ele nao entra, para nao fingir uma informacao coletada.
+    ["Sexo", isSupportOccurrence(data) && data.sex === "Não informado" ? "" : data.sex?.trim()],
+    ["Idade", formatAge(data.age || "")],
+    ["DN", formatDate(data.birthDate)],
+    ["Função", data.role?.trim()],
+    ["Empresa", data.victimCompany?.trim()]
+  ].filter(([, value]) => value).map(([label, value]) => `*${label}:* ${value}`);
+
+  // Fora do apoio, o cabecalho da vitima sai completo como sempre,
+  // mesmo com campo em branco. No apoio, so entra o que foi coletado.
+  if (!isSupportOccurrence(data)) {
+    return [
+      `*Nome:* ${data.victimName}`,
+      `*Sexo:* ${data.sex}`,
+      `*Idade:* ${formatAge(data.age)}`,
+      `*DN:* ${formatDate(data.birthDate)}`,
+      `*Função:* ${data.role}`,
+      `*Empresa:* ${data.victimCompany}`
+    ];
+  }
+  return lines;
+}
+
 function buildLocalDescription(data) {
+  const support = isSupportOccurrence(data);
   const context = data.startMode === "scene" ? "para deslocamento até a ocorrência" : "na base";
   const arrival = data.startMode === "scene"
     ? "Na chegada ao local, a vítima encontrava-se"
     : "Na base, a vítima encontrava-se";
   const sentences = [
-    `A equipe foi acionada ${context} para atendimento de ${getOccurrenceType(data)}`
+    support
+      ? `A equipe foi acionada ${context} para prestar apoio${data.supportTo?.trim() ? ` a ${data.supportTo.trim()}` : ""}`
+      : `A equipe foi acionada ${context} para atendimento de ${getOccurrenceType(data)}`
   ];
-  const victimCondition = [getVictimSituation(data), tecnico(data.generalState.trim())].filter(Boolean).join(", ");
+  const victimCondition = [getVictimSituation(data), tecnico(data.generalState.trim())]
+    .filter(Boolean)
+    .map((part) => support ? sentenceCase(part) : part)
+    .join(", ");
+  const chiefComplaint = support
+    ? sentenceCase(tecnico(data.chiefComplaint.trim()))
+    : tecnico(data.chiefComplaint.trim());
 
   if (victimCondition && data.chiefComplaint.trim()) {
-    sentences.push(`${arrival} ${victimCondition}, apresentando ${tecnico(data.chiefComplaint.trim())}`);
+    sentences.push(`${arrival} ${victimCondition}, apresentando ${chiefComplaint}`);
   } else if (victimCondition) {
     sentences.push(`${arrival} ${victimCondition}`);
   } else if (data.chiefComplaint.trim()) {
-    sentences.push(`A vítima apresentava ${tecnico(data.chiefComplaint.trim())}`);
+    sentences.push(`A vítima apresentava ${chiefComplaint}`);
   }
 
   if (data.manualDescription === "Sim") {
@@ -122,12 +168,39 @@ function buildLocalDescription(data) {
 
   if (data.hasAllergies === "Sim" && !isNegativeAnswer(data.allergies)) {
     sentences.push(`Informa ter alergia a ${tecnico(data.allergies.trim())}`);
-  } else {
+  } else if (!support) {
+    // No apoio, radio em "Nao" pode significar apenas "nao coletado";
+    // nao afirmar "Nega alergia" sem ter avaliado/perguntado.
     sentences.push("Nega alergia");
   }
 
-  sentences.push(`Após o APH, ${buildLocalOutcome(data)}`);
+  sentences.push(support ? buildSupportOutcome(data) : `Após o APH, ${buildLocalOutcome(data)}`);
   return sentences.map(ensureSentence).join(" ");
+}
+
+function buildSupportOutcome(data) {
+  if (data.destination === "other" && data.otherDestination.trim()) {
+    const destination = data.otherDestination.trim();
+    // "Ambulância de Seguro do Cruzeiro" vira frase completa; outro
+    // texto livre entra depois de "Apos o apoio," como foi digitado.
+    if (/^ambulância\b/i.test(destination)) {
+      return `Após o apoio, a vítima foi assumida pela ${sentenceCase(destination)}`;
+    }
+    return `Após o apoio, ${destination}`;
+  }
+  return `Após o apoio, ${buildLocalOutcome(data)}`;
+}
+
+// Baixa a inicial de texto digitado em caixa alta/titulo para caber
+// no meio da frase ("PROTOCOLADA" -> "protocolada"), sem mexer em
+// siglas curtas como AVC.
+function sentenceCase(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  if (text === text.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,}/.test(text)) {
+    return text.toLowerCase();
+  }
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 function buildLocalOutcome(data) {

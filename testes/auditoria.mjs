@@ -4,7 +4,7 @@ import { validateReportData } from "../js/validation.js";
 import { aplicarTermosTecnicos } from "../js/termos-tecnicos.js";
 
 const base = {
-  occurrenceType: "Caso Clínico", otherOccurrenceType: "", date: "2026-12-31",
+  occurrenceType: "Caso Clínico", otherOccurrenceType: "", supportTo: "", date: "2026-12-31",
   dispatchTime: "08:10", location: "", equipmentInvolved: "Não", equipment: "",
   startMode: "base", arrivalSceneTime: "", victimName: "Fulano", sex: "Masculino",
   age: "35", birthDate: "1991-05-02", role: "Soldador", victimCompany: "Empresa X",
@@ -20,7 +20,7 @@ const base = {
   otherDestination: "", finishTime: "08:40", baseArrivalTime: "08:45",
   driverRescuer: "Cristiano", rescuer: "Colega", report: ""
 };
-const desc = (d) => buildLocalReport(d).split("*Descrição:*")[1].split("*Sinais Vitais:*")[0].trim();
+const desc = (d) => buildLocalReport(d).split("*Descrição:*")[1].split(/\*Sinais Vitais:\*|\*Ação Imediata:\*/)[0].trim();
 let falhas = 0;
 const confere = (nome, cond, detalhe="") => { console.log(`${cond?"OK  ":"ERRO"} ${nome}${detalhe?" -> "+detalhe:""}`); if(!cond) falhas++; };
 
@@ -128,4 +128,27 @@ confere("base antes do termino acusa",
   validateReportData({...jCompleto, baseArrivalTime:"09:00"}).some(e=>e.field==="baseArrivalTime"));
 const recusa = {...base, destination:"refusal", dispatchTime:"08:00", finishTime:"08:30", baseArrivalTime:"08:45"};
 confere("recusa sem J de hospital ok", validateReportData(recusa).length===0, JSON.stringify(validateReportData(recusa)));
+// 15. Apoio a outra equipe, sem dados nem avaliacao da vitima
+const apoio = {...base, occurrenceType:"Apoio", supportTo:"Bombeiros e Marinha",
+  date:"2027-01-02", dispatchTime:"06:40", startMode:"scene", location:"Berço 4",
+  arrivalSceneTime:"06:50", victimName:"", sex:"Não informado", age:"", birthDate:"",
+  role:"", victimCompany:"", victimSituation:"Outros", otherVictimSituation:"PROTOCOLADA",
+  generalState:"", chiefComplaint:"Suspeita de AVC", bp:"", hr:"", rr:"", spo2:"",
+  hgt:"", glasgow:"", actions:["Outro"], otherActions:"Apoio na retirada da vítima",
+  destination:"other", otherDestination:"Ambulância de Seguro do Cruzeiro",
+  finishTime:"07:10", baseArrivalTime:"07:20"};
+const tApoio = buildLocalReport(apoio);
+confere("apoio sem dados da vitima valida", validateReportData(apoio).length===0,
+  JSON.stringify(validateReportData(apoio)));
+confere("apoio exige Apoio a", validateReportData({...apoio, supportTo:""}).some(e=>e.field==="supportTo"));
+confere("apoio no cabecalho", tApoio.includes("*Ocorrência:* Apoio a Bombeiros e Marinha"));
+confere("apoio sem cabecalho vazio da vitima", !tApoio.includes("*Nome:*") && !tApoio.includes("*Sexo:*"));
+confere("apoio sem secao de sinais vitais vazia", !tApoio.includes("*Sinais Vitais:*"));
+confere("apoio nao afirma LOC nem nega alergia", !desc(apoio).includes("LOC") && !desc(apoio).includes("Nega alergia"), desc(apoio));
+confere("apoio descricao coerente", desc(apoio) ===
+  "A equipe foi acionada para deslocamento até a ocorrência para prestar apoio a Bombeiros e Marinha. " +
+  "Na chegada ao local, a vítima encontrava-se protocolada, apresentando suspeita de AVC. " +
+  "Após o apoio, a vítima foi assumida pela ambulância de Seguro do Cruzeiro.", desc(apoio));
+confere("apoio conduta livre entra", tApoio.includes("Apoio na retirada da vítima;"));
+console.log("\n--- Relatorio de apoio (caso do cruzeiro) ---\n" + tApoio);
 console.log(falhas ? `\n${falhas} ERRO(S) NO TOTAL` : "\nAUDITORIA COMPLETA OK");

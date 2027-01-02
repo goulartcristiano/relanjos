@@ -1,7 +1,7 @@
 // Esqueleto da aplicacao: cabecalho com as abas, as 4 telas lado a
 // lado (a ativa aparece via transform no CSS) e os botoes flutuantes
 // de subir/descer.
-import { formTemplate } from "./form.js?v=20261231-4";
+import { formTemplate } from "./form.js?v=20270102-1";
 import { headerTemplate } from "./header.js?v=20261213-2";
 import { outputTemplate } from "./output.js?v=20261231-1";
 import { checklistTemplate } from "./checklist.js?v=20261211-1";

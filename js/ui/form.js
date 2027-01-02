@@ -2,7 +2,7 @@
 // Os nomes dos campos (name="...") sao as chaves do estado em
 // js/report-state.js: renomear aqui exige renomear la, no gerador de
 // texto e na validacao. Os eventos ficam em js/app/report-events.js.
-import { getRegistryLabel } from "../report-utils.js?v=20260701-14";
+import { getRegistryLabel } from "../report-utils.js?v=20270102-1";
 import {
   checkboxField,
   dateField,
@@ -14,7 +14,7 @@ import {
 import { formButtonsTemplate } from "./buttons.js?v=20261231-1";
 import { escapeAttr } from "./html.js?v=20260629-7";
 
-const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Outros"];
+const OCCURRENCE_TYPES = ["Trauma", "Caso Clínico", "Acidente de Trabalho", "Queda", "Ferimento", "Mal súbito", "Apoio", "Outros"];
 const VICTIM_SITUATIONS = [
   "",
   "Deambulando",
@@ -51,6 +51,9 @@ export function formTemplate(state) {
         </div>
         <div class="fields" data-other-occurrence hidden>
           ${inputField(state, "Informe o tipo de ocorrência", "otherOccurrenceType")}
+        </div>
+        <div class="fields" data-support-occurrence hidden>
+          ${inputField(state, "Apoio a:", "supportTo")}
         </div>
         <div class="fields">
           ${dateField(state, "Data", "date")}

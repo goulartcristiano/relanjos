@@ -3,7 +3,7 @@
 import { buildLocalReport } from "../js/local-report.js";
 
 const base = {
-  occurrenceType: "Trauma", otherOccurrenceType: "", date: "2026-12-31",
+  occurrenceType: "Trauma", otherOccurrenceType: "", supportTo: "", date: "2026-12-31",
   dispatchTime: "08:10", location: "", equipmentInvolved: "Não", equipment: "",
   startMode: "base", arrivalSceneTime: "", victimName: "Fulano de Tal",
   sex: "Masculino", age: "35", birthDate: "1991-05-02", role: "Soldador",
@@ -76,6 +76,16 @@ const casos = [
     hasInjuries: "Sim", injuries: "sangramento no ouvido direito e sangue no nariz",
     hasClinicalNotes: "Sim", clinicalNotes: "Suspeita de TCE, sangramento controlado"
   }],
+  ["9. Apoio sem dados/avaliacao da vitima (caso do cruzeiro)", {
+    occurrenceType: "Apoio", supportTo: "Bombeiros e Marinha",
+    startMode: "scene", location: "Berço 4", arrivalSceneTime: "06:50",
+    victimName: "", sex: "Não informado", age: "", birthDate: "", role: "", victimCompany: "",
+    victimSituation: "Outros", otherVictimSituation: "PROTOCOLADA", generalState: "",
+    chiefComplaint: "Suspeita de AVC",
+    bp: "", hr: "", rr: "", spo2: "", hgt: "", glasgow: "",
+    actions: ["Outro"], otherActions: "Apoio na retirada da vítima",
+    destination: "other", otherDestination: "Ambulância de Seguro do Cruzeiro"
+  }],
   ["8. Lesoes com maiuscula e observacao sem ponto", {
     hasInjuries: "Sim", hasClinicalNotes: "Sim", injuries: "Corte contuso de 3cm na mão esquerda",
     clinicalNotes: "Sangramento controlado com compressão"
@@ -84,7 +94,7 @@ const casos = [
 
 for (const [nome, extra] of casos) {
   const texto = buildLocalReport({ ...base, ...extra });
-  const descricao = texto.split("*Descrição:*")[1].split("*Sinais Vitais:*")[0].trim();
+  const descricao = texto.split("*Descrição:*")[1].split(/\*Sinais Vitais:\*|\*Ação Imediata:\*/)[0].trim();
   const cabecalho = nome.startsWith("7c") ? texto.split("*Descrição:*")[0].trim() + "\n" : "";
   console.log(`\n=== ${nome}\n${cabecalho}${descricao}`);
 }

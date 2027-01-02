@@ -17,9 +17,16 @@ export function formatTimelineTime(value) {
   return value ? `${value}hs` : "****";
 }
 
+export function isSupportOccurrence(data) {
+  return data.occurrenceType === "Apoio";
+}
+
 export function getOccurrenceType(data) {
   if (data.occurrenceType === "Outros" && data.otherOccurrenceType.trim()) {
     return data.otherOccurrenceType.trim();
+  }
+  if (isSupportOccurrence(data) && data.supportTo?.trim()) {
+    return `Apoio a ${data.supportTo.trim()}`;
   }
   return data.occurrenceType;
 }

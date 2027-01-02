@@ -6,7 +6,8 @@
 // datas validas e nao futuras, e a linha do tempo J em ordem
 // (acionamento -> chegada -> deslocamento -> hospital -> termino ->
 // base), aceitando virada de meia-noite. Recusa/liberada nao exige
-// os J de hospital.
+// os J de hospital. Em "Apoio", dados da vitima e sinais vitais
+// podem ficar em branco e o campo "Apoio a:" e obrigatorio.
 import { stripConformeRelatoPrefix } from "./report-utils.js?v=20260629-7";
 
 const REQUIRED_FIELDS = [
@@ -17,13 +18,21 @@ const REQUIRED_FIELDS = [
   ["rescuer", "Socorrista"]
 ];
 
+// Em apoio a outra equipe, os dados da vitima podem nao ter sido
+// coletados/avaliados pela Anjos; o nome deixa de ser obrigatorio.
+const SUPPORT_REQUIRED_FIELDS = REQUIRED_FIELDS.filter(([field]) => field !== "victimName");
+
 export function validateReportData(data) {
-  const errors = REQUIRED_FIELDS
+  const requiredFields = data.occurrenceType === "Apoio" ? SUPPORT_REQUIRED_FIELDS : REQUIRED_FIELDS;
+  const errors = requiredFields
     .filter(([field]) => !data[field]?.trim())
     .map(([field, label]) => ({ field, message: `${label} é obrigatório.` }));
 
   if (data.occurrenceType === "Outros" && !data.otherOccurrenceType.trim()) {
     errors.push({ field: "otherOccurrenceType", message: "Informe o tipo de ocorrência." });
+  }
+  if (data.occurrenceType === "Apoio" && !data.supportTo?.trim()) {
+    errors.push({ field: "supportTo", message: "Informe a quem foi prestado o apoio." });
   }
   if (data.startMode === "scene" && !data.location.trim()) {
     errors.push({ field: "location", message: "Informe o local da ocorrência." });

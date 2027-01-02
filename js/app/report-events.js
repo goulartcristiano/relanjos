@@ -5,10 +5,10 @@
 // principal como primeiro argumento ("app") e usa app.shadowRoot,
 // app.reportState etc. Nao sao metodos de classe de proposito: assim
 // cada tela vive no seu arquivo e o app.js so monta o componente.
-import { buildLocalReport } from "../local-report.js?v=20261231-8";
-import { createInitialReportState } from "../report-state.js?v=20261231-1";
-import { getRegistryLabel, ensureConformeRelatoPrefix } from "../report-utils.js?v=20260701-14";
-import { validateReportData } from "../validation.js?v=20261231-4";
+import { buildLocalReport } from "../local-report.js?v=20270102-1";
+import { createInitialReportState } from "../report-state.js?v=20270102-1";
+import { getRegistryLabel, ensureConformeRelatoPrefix } from "../report-utils.js?v=20270102-1";
+import { validateReportData } from "../validation.js?v=20270102-1";
 import {
   applyBrazilDateMask,
   calculateAgeFromBirthDate,
@@ -28,6 +28,9 @@ export function bindReportEvents(app) {
     });
 
     form.addEventListener("change", (event) => {
+      if (event.target.name === "occurrenceType") {
+        adjustDefaultsForOccurrenceType(app, form, event.target.value);
+      }
       // Idade automatica: a DN manda. Preencheu/trocou a DN, a idade
       // recalcula sempre (idade digitada antes nao segura o valor).
       // Sem DN valida, a idade digitada na mao fica como esta.
@@ -104,13 +107,15 @@ export function bindReportEvents(app) {
     });
 
     // Estado geral vem "LOC": clicar apaga pra digitar outro estado;
-    // sair do campo vazio volta "LOC" (nunca vai vazio pro relatório).
+    // sair do campo vazio volta "LOC". Em "Apoio" pode ficar vazio:
+    // a equipe pode nao ter avaliado a vitima.
     app.shadowRoot.querySelectorAll('input[name="generalState"]').forEach((field) => {
       field.addEventListener("focus", () => {
         if (field.value.trim() === "LOC") field.value = "";
       });
       field.addEventListener("blur", () => {
-        if (!field.value.trim()) {
+        const occurrenceType = app.shadowRoot.querySelector('[name="occurrenceType"]')?.value;
+        if (!field.value.trim() && occurrenceType !== "Apoio") {
           field.value = "LOC";
           saveReportState(app);
         }
@@ -134,9 +139,33 @@ export function bindReportEvents(app) {
     });
   }
 
+// Ao escolher "Apoio", tira os padroes que afirmam avaliacao da
+// vitima (LOC, afericao/orientacoes e destino hospital) quando eles
+// ainda estao como vieram. O que a equipe ja marcou nao e apagado.
+export function adjustDefaultsForOccurrenceType(app, form, occurrenceType) {
+    const generalState = form.querySelector('[name="generalState"]');
+    if (occurrenceType === "Apoio") {
+      if (generalState?.value.trim() === "LOC") generalState.value = "";
+      form.querySelectorAll('[name="actions"]').forEach((field) => {
+        if (["Aferição dos sinais vitais", "Orientações à vítima"].includes(field.value)) {
+          field.checked = false;
+        }
+      });
+      const hospital = form.querySelector('[name="hospital"]');
+      const otherDestination = form.querySelector('[name="destination"][value="other"]');
+      const hospitalDestination = form.querySelector('[name="destination"][value="hospital"]');
+      if (hospitalDestination?.checked && !hospital?.value.trim() && otherDestination) {
+        otherDestination.checked = true;
+      }
+    } else if (generalState && !generalState.value.trim()) {
+      generalState.value = "LOC";
+    }
+  }
+
 export function updateConditionalFields(app) {
     const data = collectFormData(app);
     toggle(app, "[data-other-occurrence]", data.occurrenceType === "Outros");
+    toggle(app, "[data-support-occurrence]", data.occurrenceType === "Apoio");
     toggle(app, "[data-scene-fields]", data.startMode === "scene");
     toggle(app, "[data-equipment-fields]", data.equipmentInvolved === "Sim");
     toggle(app, "[data-manual-description-fields]", data.manualDescription === "Sim");
@@ -216,8 +245,9 @@ export async function generateReport(app) {
     try {
       const report = buildLocalReport(data);
       saveGeneratedReport(app, report, data);
-      const semSinaisVitais = ["bp", "hr", "rr", "spo2", "hgt", "glasgow"]
-        .every((field) => !data[field].trim());
+      const semSinaisVitais = data.occurrenceType !== "Apoio" &&
+        ["bp", "hr", "rr", "spo2", "hgt", "glasgow"]
+          .every((field) => !data[field].trim());
       setStatus(app, 
         semSinaisVitais
           ? "Relatório gerado. Atenção: sinais vitais vazios."

@@ -27,8 +27,8 @@
 // instalado continua com a versao antiga em cache.
 // =====================================================================
 import { AphStorage } from "./js/storage.js?v=20261108-2";
-import { createInitialReportState } from "./js/report-state.js?v=20261231-1";
-import { layoutTemplate } from "./js/ui/layout.js?v=20261213-2";
+import { createInitialReportState } from "./js/report-state.js?v=20270102-1";
+import { layoutTemplate } from "./js/ui/layout.js?v=20270102-1";
 import { APP_STYLES } from "./js/ui/styles.js?v=20261231-5";
 import {
   createInitialChecklistState,
@@ -44,8 +44,8 @@ import {
   bindAllEvents,
   observeViewportContent,
   updateViewportHeight
-} from "./js/app/shell-events.js?v=20261231-4";
-import { updateConditionalFields } from "./js/app/report-events.js?v=20261231-3";
+} from "./js/app/shell-events.js?v=20270102-1";
+import { updateConditionalFields } from "./js/app/report-events.js?v=20270102-1";
 
 class AphReportGenerator extends HTMLElement {
   constructor() {
